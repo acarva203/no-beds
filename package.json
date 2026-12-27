@@ -1,14 +1,14 @@
 {
   "name": "no-beds",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A playable, seeded emergency department simulation.",
   "scripts": {
-    "test": "node --test src/sim.test.js",
+    "test": "node --test src/*.test.js",
     "dev": "vite",
     "build": "vite build",
     "offline": "npm run build && node offline.mjs",
     "browser": "node test-browser.mjs",
-    "check": "npm test && node eval.mjs && npm run build"
+    "check": "npm test && node eval.mjs && node campaign-eval.mjs && npm run build"
   },
   "type": "module",
   "dependencies": {

@@ -2,6 +2,27 @@
 
 This is a teaching game. All times, capacities, probabilities and names are synthetic. The parameters deliberately expose different constraints and do not describe a specific hospital. No clinical outcome, real staffing recommendation or cost equivalence can be inferred.
 
+## Five-round campaign
+
+`campaign(index, plan, seed, config)` runs the playable four hours in five 48-minute rounds. `rounds(index, seed, config)` returns their starting conditions without any interventions. With the same seed, scenario and configuration, changing decisions preserves the full cohort and the exact history through each decision point. A separate seeded random stream determines conditions.
+
+- Minute 0 shows the inherited caseload. Actions change minutes 1–48, 49–96, 97–144, 145–192 and 193–240 respectively. Each plan slot can be `hold` (the default), `doctor` (+1), `nurses` (+2), or `beds` (two immediate inpatient transfer openings and half the usual transfer interval). Budget checks are handled by the game interface.
+- Handoff starts from the scenario table below with two or three doctors in Friday Night and Boarding Crisis, three or four in Flu Season, four to six nurses, transfer interval varied by up to eight minutes with a ten-minute minimum, and average arrival gap varied by up to one minute. Sandbox integer overrides are `doctors` 1–5, `nurses` 3–8, `cadence` 10–75 and `gap` 4–12. Times use minutes.
+- The next four rounds shuffle one event each. One doctor leaves (or relief arrives if the shift has only one doctor), one or two nurses leave with at least two remaining, transfers slow by 18–35 minutes, or the probability of arrival doubles or triples. These events last one round, with a ward-opening exception below. The campaign uses per-minute arrival probability 1/gap outside the surge.
+- Transfers accumulate 1/cadence of a transfer each minute and consume each full opportunity even if nobody is boarding. Progress carries across rounds. Immediate openings are separate. Standard treatment and patient-priority rules are shared with the fixed simulation below.
+- Round changes can leave more active cases than the incoming team can support. Current cases finish as scheduled. New assignments wait until a doctor, sufficient nurse coverage and a bed are all available. This includes initially overloaded teams. Each frame records effective staffing, transfer interval, busy doctors, current queue constraints (`reasons`) and elapsed minutes constrained (`blocked`).
+- The Boarding Crisis scenario deliberately begins with seven boarders, slow transfers and elevated admission probability. In roughly half the seeds a new inpatient ward opens in round two in place of the transfer slowdown. This grants four immediate transfer opportunities at minute 49 and a four-to-seven-minute transfer interval through minute 240. Bottlenecks can shift to nursing or assessment capacity. Round descriptors expose the effective mean arrival gap, including fractions during surges.
+
+To inspect a campaign run this in the project root.
+
+```sh
+node --input-type=module -e "import {campaign,rounds} from './src/sim.js'; console.table(rounds(0,42)); const frames=campaign(0,['doctor','hold','nurses','beds','hold'],42); console.table(frames.filter((_,t)=>t%48===0).map(f=>({waiting:f.waiting,seen:f.treated,...f.blocked})))"
+```
+
+## Fixed-policy reference model (V1)
+
+The following table and rules describe the preserved single-intervention `simulate` API. Campaign results will differ.
+
 Run `npm test` for engine tests and `node eval.mjs` for the independent cross-check. The engine itself has no runtime dependencies. For one reproducible comparison run this in the project root.
 
 ```sh
@@ -16,7 +37,7 @@ The output gives shift index, choice, means across seeds 0–49 for first contac
 | Boarding Crisis | 9.9 | 9.9 | 9.9 | 21.8 |
 | Flu Season | 35.1 | 36.1 | 42.5 | 36.8 |
 
-## Rules
+### Fixed-policy rules
 
 Each call to simulate generates all arrivals, attributes and service needs first using a seeded 32-bit linear congruential generator. The same shift and seed produce the same cohort regardless of the decision. A minute-indexed event calendar advances through minute 240. Every shift starts with all 12 ER beds occupied, existing assessments complete and 12 waiting people who arrived at five-minute intervals. Each shift has five nurses.
 
@@ -42,3 +63,11 @@ Created src/sim.js and ran the 50-seed comparison above. The first attempt used 
 ## Capacity counters
 
 `resources(shift)` returns baseline doctor and nurse counts and minutes between inpatient transfer opportunities. At minute t, `blocked` counts completed minutes 0 through t−1 when at least one patient remained waiting after assignments and each named resource was exhausted. Doctors must all be assessing, nurses must lack capacity for one more treatment, and beds refers to all 12 ER beds being occupied. Each condition is measured independently. Counts can overlap and cannot establish how many minutes a specific intervention would save.
+
+## Scoring and decision replay
+
+Seven credits cover five rounds. The discounted option costs one credit and rotates by round and seed. The other two cost two each. Saving costs zero and adds no resources. Challenge links encode decisions in order, with 0 for doctor, 1 for nurses, 2 for transfers and 3 for saving. Invalid or unaffordable challenge plans are discarded.
+
+The original ER has the same patients and events and saves all five times. Points are the original ER’s penalty minus the player’s penalty. Each patient’s wait counts from arrival or 7 PM, whichever is later, to first assessment or closing. Each minute costs four points for high priority, two for urgent and one for stable. Anyone unseen at closing adds 30 minutes at their priority weight. People leaving unseen count through closing and add 90 points so departures cannot improve the score. The timeline and average waiting statistics use actual times. These scoring weights are game choices with no clinical interpretation.
+
+The running score treats the current minute as closing. Checkpoint feedback compares the completed round with saving instead at its start. Each decision’s final report reruns the full night replacing just that decision with saving, holding all others fixed. Effects interact and need not sum to the final score.

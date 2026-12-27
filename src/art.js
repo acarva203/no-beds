@@ -287,7 +287,7 @@ function background() {
   box(96, 286, 99, 17, red)
   label('EMERGENCY', 146, 298, 10, white)
   for (let x of [18, 578, 66, 508]) tree(x, 343, x === 66 ? 0.79 : 1.05)
-  for (let x of [92, 202, 239, 460]) {
+  for (let x of [100, 202, 239, 455]) {
     box(x, 332, 5, 12, '#ffb644')
     r(x + 1, 336, 3, 2, white)
   }
@@ -329,9 +329,50 @@ export function hospital(canvas) {
           : phase < 45
             ? -60
             : 304 - Math.pow((60 - phase) / 15, 2) * 364
+    // The grounds darken; treatment rooms stay lit.
+    const night = Math.min(1, minute / 175)
+    c.save()
+    c.globalAlpha = 0.1 + 0.55 * night
+    const shade = '#142354'
+    r(0, 0, 600, 26, shade)
+    r(0, 26, 30, 295, shade)
+    r(570, 26, 30, 295, shade)
+    r(0, 321, 600, 79, shade)
+    c.globalAlpha = 0.08 + night * 0.24
+    for (let x of [65, 228, 292, 338, 390, 443, 489, 536]) r(x - 16, 296, 32, 14, '#ffe7a4')
+    c.globalAlpha = 1
+    function glow(x, y, radius, color) {
+      const g = c.createRadialGradient(x, y, 0, x, y, radius)
+      g.addColorStop(0, color)
+      g.addColorStop(1, 'transparent')
+      c.fillStyle = g
+      c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+    }
+    for (const x of [87, 475]) {
+      r(x - 2, 311, 4, 32, ink)
+      r(x - 4, 338, 8, 5, ink)
+      box(x - 6, 304, 12, 12, '#ffda7d')
+      r(x - 4, 307, 8, 6, '#fffce1')
+      r(x - 7, 303, 14, 3, ink)
+      r(x - 4, 301, 8, 2, ink)
+      c.globalAlpha = 0.25 + night * 0.65
+      glow(x, 310, 24, '#fff4ab')
+      glow(x, 346, 42, '#ffde82aa')
+      c.globalAlpha = 1
+    }
+    glow(146, 326, 32, '#ff8d5940')
     ambulance(Math.round(van), 380, t % 1000 < 500)
+    if (t % 1000 < 500) glow(van + 24, 346, 15, '#ff6448ac')
+    else glow(van - 37, 340, 14, '#ff532caa')
+    c.restore()
     let i = 0
-    for (let p of frame.patients) {
+    const waiting = frame.patients
+      .filter((p) => p.status === 'Waiting')
+      .sort(
+        (a, b) =>
+          Number(b.acuity === 'Critical') - Number(a.acuity === 'Critical') || a.arrival - b.arrival,
+      )
+    for (let p of [...frame.patients.filter((p) => p.bed != null), ...waiting]) {
       let x, y
       if (p.bed != null) {
         x = 256 + (p.bed % 6) * 55
@@ -341,6 +382,11 @@ export function hospital(canvas) {
         x = 65 + (i % 4) * 37 + (i % 4 > 1 ? 13 : 0)
         y = 202 + 39 * Math.floor(i / 4)
         person(x, y, p.id, '', true)
+        if (p.acuity === 'Critical') {
+          box(x + 5, y - 31, 11, 12, '#e73635', '#942e38')
+          r(x + 10, y - 29, 2, 5, white)
+          r(x + 10, y - 23, 2, 2, white)
+        }
         i++
       } else continue
       hits.push({ x, y, p })

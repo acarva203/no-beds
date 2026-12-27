@@ -89,3 +89,9 @@ export npm_config_cache=/tmp/npm-cache
 
 - Temporary deployment succeeded. It requires a claim within 60 minutes to retain it. Removed the CLI's duplicate `.vercel` ignore rule.
 - Remote navigation in this environment's Chromium failed with `ERR_CERT_AUTHORITY_INVALID`. Downloaded all 20 deployed files with `curl -fsSL` and verified each matched the local production build byte for byte. For a second integration run, Playwright intercepted requests to the deployed origin and fetched each live response with curl -fsSL using the system trust store. The same three viewport sessions and all nine report comparisons passed with those responses. Direct remote Chromium navigation remains unverified.
+
+## V2
+
+Built five 48-minute rounds, a seven-credit budget, deterministic daily and configurable sandbox scenarios, patient timelines, round retries and friend comparisons. Added dusk lighting, high-priority markers and a compact mobile decision panel. Revisited the three persona critiques. The first Boarding Crisis balance check favored transfers on every seed. Adding occasional ward openings changed that result. See EVAL.md for counts and engine.md for assumptions.
+
+Run npm ci, npm run check, npm run offline and node verify-offline.mjs. For production browser checks serve dist on port 4173 with npx vite preview and use BASE_URL=http://127.0.0.1:4173/ node test-browser.mjs in another terminal. The production browser run passed desktop and both touch-emulated sizes. The local offline copy uses the production URL for online challenges.

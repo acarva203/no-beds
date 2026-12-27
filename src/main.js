@@ -4,6 +4,10 @@ import '@fontsource/ibm-plex-mono/500.css'
 import './style.css'
 import {
   createIcons,
+  CalendarDays,
+  SlidersHorizontal,
+  Coins,
+  Activity,
   Volume2,
   VolumeX,
   CircleHelp,
@@ -20,16 +24,19 @@ import {
   X,
   ArrowRight,
   ClipboardList,
-  Check,
   Share2,
   Columns2,
   Info,
   ArrowUpRight,
 } from 'lucide'
 import { hospital, sprite } from './art'
-import { simulate, resources } from './sim'
+import { campaign, rounds } from './sim'
 import { report } from './report'
 const icons = {
+  CalendarDays,
+  SlidersHorizontal,
+  Coins,
+  Activity,
   Volume2,
   VolumeX,
   CircleHelp,
@@ -46,7 +53,6 @@ const icons = {
   X,
   ArrowRight,
   ClipboardList,
-  Check,
   Share2,
   Columns2,
   Info,
@@ -57,33 +63,46 @@ const $ = (s) => document.querySelector(s),
   refresh = () => createIcons({ icons })
 const btn = (id, name, content = '', cls = '') =>
   `<button id="${id}" class="${cls}" aria-label="${name}" title="${name}">${content || icon(id)}</button>`
-const shifts = ['Friday Night', 'Boarding Crisis', 'Flu Season']
-const descriptions = [
-  'The weekend rush is here. All 12 beds are full and the waiting room is filling up.',
-  'Seven patients are waiting for inpatient beds. New arrivals need space in the ER.',
-  'A wave of flu patients is coming. Your team needs to keep treatment moving.',
-]
-const choices = {
-  doctor: ['Add a doctor', 'Assess more patients at once.'],
-  nurses: ['Add two nurses', 'Care for more patients at once.'],
-  beds: ['Free inpatient beds', 'Move two now, then transfer twice as often.'],
-}
-let params = new URLSearchParams(location.search),
-  shift = Number(params.get('shift')) || 0
-if (![0, 1, 2].includes(shift)) shift = 0
-let seed = Number(params.get('seed')) >>> 0 || 42
-let choice = 'doctor',
+
+import {
+  names,
+  choices,
+  keys,
+  ranges,
+  cost,
+  balance,
+  today,
+  parse,
+  query,
+  total,
+  high,
+  stories,
+  waitText,
+} from './game'
+import './v2.css'
+let game = parse(location.search),
+  plan = [],
+  choice = null,
   minute = 0,
   speed = 1,
   playing = false,
-  started = false,
   base,
   run,
   sound = false,
   audio,
   last = 0,
   tick = 0,
-  resume = false
+  resume = false,
+  events,
+  rivalRun,
+  review = false
+let checkpoints = []
+const limit = () => plan.length * 48
+const deciding = () => minute === limit() && minute < 240
+const current = () => Math.max(0, Math.ceil(minute / 48) - 1)
+const signed = (n) => (n > 0 ? '+' + n : String(n))
+const activeRun = () => (review && rivalRun ? rivalRun : base)
+const opponent = () => (review && rivalRun ? 'Friend' : 'Original')
 const time = (m) => {
   let v = m + 420
   return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0') + ' PM'
@@ -96,19 +115,20 @@ const stats = [
   ['HeartPulse', 'Patients seen', 'treated'],
 ]
 $('#app').innerHTML = `
-<header><div class="brand"><img src="./cross.svg" alt="">No Beds</div><span class="tag">ER Simulator</span><div class="spacer"></div>
+<header><div class="brand"><img src="./cross.svg" alt="">No Beds</div><span class="tag">ER Simulator</span><nav><button id="classic">Shifts</button><button id="daily">${icon('calendar-days')}Daily<span> challenge</span></button><button id="sandbox">${icon('sliders-horizontal')}Sandbox</button></nav><div class="spacer"></div>
 ${btn('help', 'How to play', icon('circle-help') + '<span>How to play</span>')}${btn('audio', 'Turn sound on', icon('volume-x'), 'square')}</header>
 <main><section class="game">
 <div class="metrics">${stats.map(([i, label, k]) => `<div class="metric"><div class="bubble">${icon(i)}</div><div><small>${label}</small><b id="${k}"></b></div></div>`).join('')}</div>
 <div class="stage"><div class="map"><canvas id="ward" aria-label="Your ER. Select a patient or use the patient list."></canvas>
 <div class="zone reception">Reception</div><div class="zone waiting">Waiting room</div><div class="zone treatment">Treatment</div><div class="zone station">Nurses’ station</div>
 </div></div>
+<div class="ticker">${icon('activity')}<span id="update"></span><button id="quickRoster">Patients ${icon('chevron-right')}</button></div>
 <div class="controls">${btn('pause', 'Play shift', icon('play'), 'square dark')}<strong id="clock">7:00 PM</strong>
 <input id="time" type="range" aria-label="Shift time" min="0" max="240" value="0"><span class="end">11:00 PM</span><div class="speeds">${[1, 2, 4].map((v) => `<button data-speed="${v}">${v}×</button>`).join('')}</div></div>
 </section><aside></aside></main>
 <footer><div><span class="dot"></span>Treatment <span class="dot gold"></span>Boarding</div>${btn('roster', 'Patient list', icon('clipboard-list') + 'Patient list')}<div class="spacer"></div>${btn('shuffle', 'New arrivals', icon('rotate-ccw') + 'New arrivals')}${btn('about', 'About the simulation', icon('info') + 'About the simulation')}</footer>`
 const ward = hospital($('#ward'))
-const art = Object.fromEntries(Object.keys(choices).map((k) => [k, sprite(k)]))
+const art = Object.fromEntries(keys.slice(0, 3).map((k) => [k, sprite(k)]))
 function beep(hz = 520) {
   if (!sound || !window.AudioContext) return
   audio ??= new AudioContext()
@@ -122,70 +142,147 @@ function beep(hz = 520) {
   a.stop(audio.currentTime + 0.17)
 }
 function init() {
-  base = simulate(shift, 'baseline', seed)
-  run = base
+  plan = []
+  checkpoints = []
+  choice = null
   minute = 0
-  started = false
   playing = false
   tick = 0
+  resume = false
+  review = false
+  rivalRun = null
+  events = rounds(game.shift, game.seed, game.config)
+  base = campaign(game.shift, [], game.seed, game.config)
+  run = base
+  if (location.protocol !== 'file:') history.replaceState(null, '', query(game, game.rival))
   window.scrollTo(0, 0)
   panel()
   render()
 }
+function route(next) {
+  if (dialog.open) dialog.close()
+  game = next
+  init()
+}
+const bestKey = () => 'no-beds-v2:' + query(game)
+function best(score) {
+  try {
+    const key = bestKey(),
+      old = localStorage.getItem(key)
+    if (score != null && (old == null || score > Number(old))) localStorage.setItem(key, score)
+    const n = localStorage.getItem(key)
+    return n === null ? null : Number(n)
+  } catch {
+    return null
+  }
+}
 function panel() {
-  const done = minute === 240,
-    staff = resources(shift)
-  $('aside').innerHTML = `
- <div class="row"><span class="eyebrow">SHIFT 0${shift + 1} <em>/ 03</em></span><div class="row arrows">${started ? btn('reset', 'Restart shift', icon('rotate-ccw') + ' Restart') : btn('prev', 'Previous shift', icon('chevron-left'), 'square') + btn('next', 'Next shift', icon('chevron-right'), 'square')}</div></div>
- <h1>${shifts[shift]}</h1>
+  const { shift, mode, rival, seed } = game,
+    i = plan.length,
+    done = minute === 240,
+    stage = events[i],
+    funds = balance(plan, seed)
+  const isPick = deciding()
+  document.querySelectorAll('nav button').forEach((n) => n.setAttribute('aria-pressed', n.id === mode))
+  $('#shuffle').hidden = !!i || mode === 'daily' || !!rival
+  const identifier = rival
+    ? 'Friend challenge'
+    : mode === 'daily'
+      ? 'Daily · ' + String(seed).slice(4, 6) + '/' + String(seed).slice(-2)
+      : mode === 'sandbox'
+        ? 'Sandbox'
+        : 'Shift 0' + (shift + 1) + ' / 03'
+  const nav = i
+    ? btn('reset', 'Restart shift', icon('rotate-ccw') + ' Restart')
+    : mode === 'classic' && !rival
+      ? btn('prev', 'Previous shift', icon('chevron-left'), 'square') +
+        btn('next', 'Next shift', icon('chevron-right'), 'square')
+      : btn('exit', 'Standard shifts', 'Exit ' + icon('x'))
+  const step = isPick ? i : current()
+  const frame = run[minute]
+  document.body.classList.toggle('opening', !i)
+  document.body.classList.toggle('choosing', isPick)
+  $('aside').innerHTML =
+    `<div class="row"><span class="eyebrow">${identifier}</span><div class="arrows row">${nav}</div></div>
+ <h1>${i && isPick ? stage.title : names[shift]}</h1>
+ <div class="steps" aria-label="Round ${step + 1} of 5">${events.map((e, j) => `<span class="${j < step || done ? 'past' : j === step ? 'now' : ''}"></span>`).join('')}</div>
  ${
-   !started
-     ? `<p>${descriptions[shift]}</p>
- <div class="resources">${staff.doctors} doctors · ${staff.nurses} nurses · Transfers every ${staff.cadence} min</div>
- <hr><h2>Choose an intervention</h2><p class="sub">Get more patients seen by 11 PM.</p>
- <div class="cards">${Object.entries(choices)
-   .map(
-     ([k, [title, desc]]) =>
-       `<button class="card" data-key="${k}" aria-pressed="${choice === k}"><img alt="" src="${art[k]}"><div><b>${title}</b><small>${desc}</small></div><span class="radio">${icon('check')}</span></button>`,
-   )
+   isPick
+     ? `<p class="brief">${stage.description}</p>
+ <div class="resources">${stage.doctors} doctors · ${stage.nurses} nurses · Transfers every ${stage.cadence} min</div>
+ <div class="compact-status"><span>${frame.waiting} waiting</span><span>${high(frame)} high priority</span><span>${frame.boarding} boarding</span><span>${frame.occupied}/12 beds</span></div>
+ <div class="row pick"><h2>Decision ${i + 1} <em>of 5</em></h2><span class="wallet">${icon('coins')}${funds} credit${funds === 1 ? '' : 's'}</span></div>
+ <small class="prompt">${funds ? 'Choose support for the next 48 minutes.' : 'No credits left. Continue with existing staff.'}</small>
+ <div class="cards">${keys
+   .map((k) => {
+     const [title, desc] = choices[k],
+       price = cost(k, i, seed)
+     return `<button class="card ${k === 'hold' ? 'hold' : ''}" aria-pressed="${choice === k}" data-key="${k}" ${price > funds ? 'disabled' : ''}>
+ ${art[k] ? `<img alt="" src="${art[k]}">` : icon('coins')}
+ <div><b>${!funds && k === 'hold' ? 'Keep staffing' : title}</b>${k === 'hold' ? '' : '<small>' + desc + '</small>'}</div><span class="price">${price ? icon('coins') + price : 'Free'}</span></button>`
+   })
    .join('')}</div>
- ${btn('start', 'Start shift', icon('play') + 'Start shift', 'primary')}`
-     : `<div class="selected"><img src="${art[choice]}" alt="">${choices[choice][0]}</div>
- <div class="row live"><h2>${done ? 'Shift complete' : 'Shift progress'}</h2><span id="state"></span></div>
+ <button class="primary" id="start" disabled>${icon('play')}${i ? 'Continue shift' : 'Start shift'}</button>`
+     : `<div class="row pick"><h2>${done ? 'Shift complete' : 'Round ' + (step + 1) + ' of 5'}</h2><span id="state"></span></div>
  <div id="progress"></div>
  ${btn('compare', 'Compare shifts', icon('columns-2') + 'Compare shifts', 'outline')}
- ${done ? btn('results', 'View results', 'View results' + icon('arrow-right'), 'primary') : btn('finish', 'Skip to results', icon('skip-forward') + 'Skip to results', 'primary')}`
+ ${done ? btn('results', 'View results', 'View results' + icon('arrow-right'), 'primary') : btn('finish', 'Jump to checkpoint', icon('skip-forward') + (i === 5 ? 'Skip to results' : minute < limit() - 48 ? 'Return to decision' : 'Next decision'), 'primary')}`
  }
  `
   refresh()
 }
+function pick(k) {
+  if (!deciding() || !keys.includes(k) || cost(k, plan.length, game.seed) > balance(plan, game.seed))
+    return
+  choice = k
+  document.querySelectorAll('.card').forEach((n) => n.setAttribute('aria-pressed', n.dataset.key === k))
+  $('#start').disabled = false
+  $('.prompt').textContent = choices[k][1]
+  beep()
+}
 function start() {
-  if (started) return
-  run = simulate(shift, choice, seed)
-  started = true
-  window.scrollTo(0, 0)
+  if (!deciding() || !choice || cost(choice, plan.length, game.seed) > balance(plan, game.seed)) return
+  checkpoints[plan.length] = run[limit() + 48]
+  plan.push(choice)
+  choice = null
+  run = campaign(game.shift, plan, game.seed, game.config)
   playing = true
   tick = 0
-  beep(680)
-  panel()
+  beep(650)
+  go(minute + 1, true)
+  window.scrollTo(0, 0)
+}
+function go(m, force = false) {
+  const before = minute
+  minute = Math.max(0, Math.min(m, limit()))
+  if (minute === limit()) {
+    choice = null
+    playing = false
+    if (minute === 240) {
+      best(total(base[240]) - total(run[240]))
+      if (game.rival && !rivalRun) rivalRun = campaign(game.shift, game.rival, game.seed, game.config)
+    }
+  }
+  if (
+    force ||
+    before === limit() ||
+    minute === limit() ||
+    Math.ceil(before / 48) !== Math.ceil(minute / 48)
+  )
+    panel()
   render()
 }
-function go(m) {
-  const was = minute === 240
-  minute = Math.max(0, Math.min(m, 240))
-  if (minute === 240) {
-    playing = false
-    beep(850)
-  }
-  if (was !== (minute === 240)) panel()
-  render()
+function reach() {
+  go(limit())
+  beep(820)
+  if (minute === 240) results()
+  else if (innerWidth < 981) $('aside').scrollIntoView({ block: 'nearest' })
 }
 function toggle() {
-  if (!started) {
-    start()
-    return
+  if (minute === limit()) {
+    if (minute === 240) go(0)
+    else return
   }
-  if (minute === 240) go(0)
   playing = !playing
   tick = 0
   render()
@@ -196,70 +293,86 @@ function draw(t) {
     run[minute],
     reduceMotion.matches ? 0 : t,
     playing && !reduceMotion.matches,
-    started ? choice : null,
+    minute ? plan[current()] : null,
     minute,
   )
 }
 function render() {
-  let f = run[minute],
-    b = base[minute]
-  $('#shuffle').hidden = started
+  const f = run[minute],
+    b = base[minute],
+    slider = $('#time')
   for (let [, , k] of stats) $('#' + k).innerHTML = f[k] + (k === 'occupied' ? '<em> / 12</em>' : '')
   $('.waiting').textContent = 'Waiting room' + (f.waiting > 12 ? ' +' + (f.waiting - 12) : '')
   $('#clock').textContent = time(minute)
-  $('input').value = minute
-  $('input').disabled = !started
-  $('input').style.setProperty('--progress', minute / 2.4 + '%')
-  $('input').setAttribute('aria-valuetext', time(minute))
-  document.getElementById('pause').dataset.ready = String(!started)
+  const count = high(f)
+  const paused = deciding()
+  const prior = checkpoints[current()]
+  const delta = prior ? total(prior, minute) - total(f, minute) : 0
+  const update =
+    minute === 0
+      ? game.rival
+        ? 'Beat your friend’s score. Same patients, same budget.'
+        : game.mode === 'daily' && best() != null
+          ? 'Daily best: ' + signed(best()) + ' points. Can you beat it?'
+          : 'Reduce waits. High priority counts 4×.'
+      : paused
+        ? plan.at(-1) === 'hold'
+          ? 'Credits saved'
+          : 'Last decision · ' + signed(delta) + ' pts vs saving'
+        : count
+          ? count +
+            ' high priority waiting · Longest ' +
+            Math.max(
+              ...f.patients
+                .filter((p) => p.status === 'Waiting' && p.acuity === 'Critical')
+                .map((p) => p.wait),
+            ) +
+            ' min'
+          : f.waiting
+            ? 'Longest wait now: ' + f.longest + ' min · ' + f.left + ' left unseen'
+            : 'No one waiting'
+  $('#update').textContent = update
+  $('.ticker').classList.toggle('attention', !!count && !paused)
+  slider.value = minute
+  slider.disabled = !plan.length
+  slider.style.setProperty('--progress', minute / 2.4 + '%')
+  slider.setAttribute('aria-valuetext', time(minute))
+  $('#pause').disabled = deciding()
   $('#pause').innerHTML = icon(playing ? 'pause' : 'play')
-  $('#pause').title = playing ? 'Pause shift' : started ? 'Play shift' : 'Start selected shift'
+  $('#pause').title = deciding() ? 'Choose an intervention' : playing ? 'Pause shift' : 'Play shift'
   $('#pause').setAttribute('aria-label', $('#pause').title)
   document
     .querySelectorAll('[data-speed]')
     .forEach((el) => el.setAttribute('aria-pressed', +el.dataset.speed === speed))
-  if (started) {
+  if (!deciding()) {
+    const action = plan[current()],
+      d = total(b, minute) - total(f, minute)
     $('#state').textContent = minute === 240 ? '11 PM' : playing ? 'Live' : 'Paused'
     $('#progress').innerHTML =
-      `<table><thead><tr><th></th><th>Yours</th><th>Original</th></tr></thead><tbody>${[
-        ['Seen', 'treated'],
-        ['Waiting', 'waiting'],
-        ['Boarding', 'boarding'],
-        ['Left unseen', 'left'],
-        ['Avg. wait', 'avg'],
-        ['Longest now', 'longest'],
-      ]
-        .map(
-          ([label, k], i) =>
-            `<tr><td>${label}</td>${[f, b].map((a) => `<td>${i === 4 && !a.treated ? '—' : a[k] + (i >= 4 ? 'm' : '')}</td>`).join('')}</tr>`,
-        )
-        .join(
-          '',
-        )}</tbody></table><p class="note">${minute === 240 ? insight(f, b) : 'Original uses the same arrivals without your intervention. Select a patient to compare waits.'}</p>`
+      `<div class="activechoice">${art[action] ? '<img alt="" src="' + art[action] + '">' : icon('coins')}<div><b>${choices[action][0]}</b><small>${events[current()].title} · ${time((current() + 1) * 48)}</small></div></div>
+ <div class="row runningpoints"><span>Score if closed now</span><strong>${signed(d)}</strong></div>
+ <table><thead><tr><th></th><th>Yours</th><th>Original</th></tr></thead><tbody>${[
+   ['Seen', 'treated'],
+   ['Waiting', 'waiting'],
+   ['High priority waiting', 'high'],
+   ['Left unseen', 'left'],
+   ['Avg. wait', 'avg'],
+ ]
+   .map(
+     ([label, k]) =>
+       `<tr><td>${label}</td>${[f, b].map((a) => `<td>${k === 'high' ? high(a) : k === 'avg' ? (a.treated ? a.avg + 'm' : '—') : a[k]}</td>`).join('')}</tr>`,
+   )
+   .join('')}</tbody></table>
+ <p class="note">${minute === 240 ? insight(f, b) : f.reasons.length ? 'At capacity now: ' + f.reasons.join(' · ') + '.' : 'No current shortage.'} ${minute < 240 ? 'Tap a patient to compare waits.' : ''}</p>`
   }
   draw(performance.now())
   refresh()
 }
 function insight(f, b) {
   const d = f.treated - b.treated
-  const [resource, minutes] = Object.entries(f.blocked).sort((a, b) => b[1] - a[1])[0]
-  return `You assessed ${d ? Math.abs(d) + (d > 0 ? ' more' : ' fewer') + ' patients' : 'as many patients as the original shift'}. ${minutes ? `Your ${resource} were at capacity with people waiting for ${minutes} min.` : ''}`
-}
-function tradeoff() {
-  const f = run[240],
-    b = base[240]
-  const pairs = f.patients
-    .map((p, i) => [p, b.patients[i]])
-    .filter(([p, q]) => p.seen != null && q.seen != null && p.wait !== q.wait)
-  const cost = ([p, q]) =>
-    (p.wait > q.wait ? 1000 : 0) + (p.acuity === 'Critical' ? 500 : 0) + Math.abs(p.wait - q.wait)
-  const [p, q] = pairs.sort((a, b) => cost(b) - cost(a))[0] || []
-  return (
-    (p
-      ? `<button data-person="${p.id}" class="case">${p.name} · ${priority(p)}<br>Waited ${p.wait} min instead of ${q.wait} min ${icon('arrow-up-right')}</button>`
-      : '') +
-    `<p class="detail">High priority still waiting: ${f.patients.filter((a) => a.acuity === 'Critical' && a.status === 'Waiting').length}. Time at capacity with a queue can overlap. Doctors ${f.blocked.doctors}m · Nurses ${f.blocked.nurses}m · Beds ${f.blocked.beds}m.</p>`
-  )
+  return d === 0
+    ? 'Both ERs assessed the same number of patients.'
+    : `Your team assessed ${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} ${Math.abs(d) === 1 ? 'patient' : 'patients'}.`
 }
 function priority(p) {
   return p.acuity === 'Critical' ? 'High priority' : p.acuity
@@ -271,58 +384,79 @@ function show(title, body, wide = false) {
     render()
   }
   dialog.className = wide ? 'wide' : ''
-  dialog.innerHTML = `<div class="row"><h2>${title}</h2>${btn('close', 'Close', icon('x'), 'square')}</div>${body}`
+  dialog.innerHTML = `<div class="row"><h2 id="dialog-title">${title}</h2>${btn('close', 'Close', icon('x'), 'square')}</div>${body}`
+  dialog.setAttribute('aria-labelledby', 'dialog-title')
   if (!dialog.open) dialog.showModal()
   else $('#close').focus()
   dialog.scrollTop = 0
   refresh()
 }
 dialog.onclose = () => {
-  playing = resume && started && minute < 240
+  playing = resume && minute < limit()
   resume = false
+  review = false
   render()
 }
 function roster() {
-  let people = run[minute].patients
+  const list = [...run[minute].patients].sort(
+    (a, b) =>
+      (b.status === 'Waiting') - (a.status === 'Waiting') ||
+      (b.acuity === 'Critical') - (a.acuity === 'Critical') ||
+      b.wait - a.wait,
+  )
   show(
     'Patient list',
-    `<p>${time(minute)} · ${people.length} patients so far. Select a name to see their timeline.</p><div class="list">${[
-      ...people,
-    ]
-      .sort((a, b) => (b.status === 'Waiting') - (a.status === 'Waiting'))
-      .map(
-        (p) =>
-          `<button data-person="${p.id}"><b>${p.name}</b><span>${priority(p)}</span><span>${p.status}</span>${icon('chevron-right')}</button>`,
-      )
-      .join('')}</div>`,
+    `<p>${time(minute)} · ${list.length} patients so far. Select a patient for their timeline.</p><div class="list">${list.map((p) => `<button data-person="${p.id}"><b>${p.name}</b><span>${priority(p)}</span><span>${p.status === 'Waiting' ? p.wait + 'm wait' : p.status}</span>${icon('chevron-right')}</button>`).join('')}</div>`,
   )
+}
+function timeline(frames, p) {
+  const steps = []
+  let prev = null
+  for (let i = 0; i <= minute; i++) {
+    const a = frames[i].patients[p.id - 1]
+    if (!a || a.status === prev) continue
+    steps.push(
+      `<div><time>${time(i)}</time> ${a.status}${a.bed == null ? '' : ' · Bed ' + (a.bed + 1)}</div>`,
+    )
+    prev = a.status
+  }
+  return steps.join('')
 }
 function patient(p) {
   const fromReport = dialog.open && !!$('#link')
-  const other = base[minute].patients.find((a) => a.id === p.id)
+  const other = activeRun()[minute].patients[p.id - 1]
+  const block = {}
+  for (let m = Math.max(p.arrival, 0); m < minute && run[m].patients[p.id - 1].status === 'Waiting'; m++)
+    for (const reason of run[m].reasons) block[reason] = (block[reason] || 0) + 1
   show(
     p.name,
     `<p>Patient #${p.id} · ${priority(p)} · Arrived ${time(p.arrival)}</p>
- <table><thead><tr><th>${time(minute)}</th><th>Your ER</th>${started ? '<th>Original</th>' : ''}</tr></thead><tbody>${[
+ <table><thead><tr><th>${time(minute)}</th><th>Your ER</th><th>${opponent()}</th></tr></thead><tbody>${[
    ['Status', (a) => a.status],
    ['First seen', (a) => (a.seen == null ? '—' : time(a.seen))],
    ['Wait', (a) => a.wait + ' min'],
    ['ER bed', (a) => (a.bed == null ? '—' : a.bed + 1)],
  ]
-   .map(
-     ([l, fn]) =>
-       `<tr><td>${l}</td><td>${fn(p)}</td>${started ? '<td>' + fn(other) + '</td>' : ''}</tr>`,
-   )
-   .join(
-     '',
-   )}</tbody></table><p>Wait stops at assessment or departure. For people still waiting, it shows time so far.</p>${fromReport ? btn('returnReport', 'Back to report', 'Back to report', 'outline') : btn('back', 'Patient list', 'Patient list', 'outline')}`,
+   .map(([l, fn]) => `<tr><td>${l}</td><td>${fn(p)}</td><td>${fn(other)}</td></tr>`)
+   .join('')}</tbody></table>
+ <div class="paths"><section><b>Your shift</b>${timeline(run, p)}</section><section><b>${opponent()}</b>${timeline(activeRun(), p)}</section></div>
+ ${
+   Object.keys(block).length
+     ? `<p>At capacity while ${p.name.split(' ')[0]} waited this shift: ${Object.entries(block)
+         .map(([k, v]) => k + ' ' + v + 'm')
+         .join(', ')}. Times can overlap.</p>`
+     : ''
+ }
+ <p>Wait stops at assessment or departure. Unresolved waits show elapsed time. Timelines start at 7 PM.</p>
+ ${fromReport ? btn('returnReport', 'Back to report', 'Back to report', 'outline') : btn('back', 'Patient list', 'Patient list', 'outline')}`,
   )
 }
 function compare() {
   let playingBoth = false
+  const other = activeRun()
   show(
     'Same arrivals, two ERs',
-    `<p>Select a patient in either ER to compare their wait.</p><div class="twins">${[run, base].map((s, i) => `<div><h3>${i ? 'Original shift' : choices[choice][0]}</h3><canvas></canvas><small>${s[minute].waiting} waiting · ${s[minute].treated} seen · ${s[minute].left} left unseen</small></div>`).join('')}</div><div class="controls twinbar">${btn('playBoth', 'Play comparison', icon('play'), 'square dark')}<strong></strong><input type="range" aria-label="Comparison time" min="0" max="240"><span class="end">11:00 PM</span></div>${btn('continue', 'Return to shift', 'Return to shift', 'outline')}`,
+    `<p>Select a patient in either ER to compare their wait.</p><div class="twins">${[run, other].map((s, i) => `<div><h3>${i ? opponent() : 'Your shift'}</h3><canvas></canvas><small>${s[minute].waiting} waiting · ${s[minute].treated} seen · ${s[minute].left} left unseen</small></div>`).join('')}</div><div class="controls twinbar">${btn('playBoth', 'Play comparison', icon('play'), 'square dark')}<strong></strong><input type="range" aria-label="Comparison time" min="0" max="240"><span class="end">11:00 PM</span></div>${btn('continue', 'Return to shift', 'Return to shift', 'outline')}`,
     true,
   )
   const maps = [...document.querySelectorAll('.twins canvas')].map((el) => {
@@ -332,13 +466,21 @@ function compare() {
   })
   const slider = $('.twinbar input'),
     play = $('#playBoth')
+  slider.max = limit()
+  $('.twinbar .end').textContent = time(limit())
   function sync() {
     slider.value = minute
-    slider.style.setProperty('--progress', minute / 2.4 + '%')
+    slider.style.setProperty('--progress', (minute / limit()) * 100 + '%')
     $('.twinbar strong').textContent = time(minute)
     maps.forEach((h, i) => {
-      const f = (i ? base : run)[minute]
-      h.draw(f, minute * 250, playingBoth, i ? null : choice)
+      const f = (i ? other : run)[minute]
+      h.draw(
+        f,
+        minute * 250,
+        playingBoth,
+        i ? (review ? game.rival[current()] : null) : plan[current()],
+        minute,
+      )
       document.querySelectorAll('.twins small')[i].textContent =
         `${f.waiting} waiting · ${f.treated} seen · ${f.left} left unseen`
     })
@@ -355,7 +497,7 @@ function compare() {
   play.onclick = () => {
     playingBoth = !playingBoth
     resume = false
-    if (minute === 240) go(0)
+    if (minute === limit()) go(0)
     sync()
   }
   const interval = setInterval(() => {
@@ -365,7 +507,7 @@ function compare() {
     }
     if (playingBoth) {
       go(minute + 1)
-      if (minute === 240) playingBoth = false
+      if (minute === limit()) playingBoth = false
       sync()
     }
   }, 250 / speed)
@@ -387,25 +529,113 @@ function bindMap(el, h) {
 }
 bindMap($('#ward'), ward)
 function results() {
+  const f = run[240],
+    b = activeRun()[240],
+    score = total(base[240]) - total(f),
+    friend = rivalRun ? total(base[240]) - total(rivalRun[240]) : null
+  const cases = stories(f, b)
+  const effects = plan.map((k, i) => {
+    if (k === 'hold') return 'No extra support'
+    const alternate = [...plan]
+    alternate[i] = 'hold'
+    const alt = campaign(game.shift, alternate, game.seed, game.config)[240]
+    return signed(total(alt) - total(f)) + ' pts vs saving'
+  })
+  const points =
+    friend != null
+      ? score > friend
+        ? 'You won'
+        : score === friend
+          ? 'Tie game'
+          : 'Friend won'
+      : score > 0
+        ? 'Ahead of baseline'
+        : score === 0
+          ? 'Level with baseline'
+          : 'Below baseline'
   show(
     'Shift report',
-    `<p>${shifts[shift]} · ${choices[choice][0]}<br>${insight(run[240], base[240])}</p>${tradeoff()}${report(run[240], base[240])}<div class="row actions">${btn('share', 'Share challenge', icon('share-2') + 'Challenge', 'outline')}${btn('again', 'Try again', 'Try again', 'outline')}${btn('advance', 'Next shift', 'Next shift' + icon('arrow-right'), 'primary')}</div><div id="link"></div>`,
+    `
+ <div class="scoreboard"><div><small>${names[game.shift]} · ${points}</small><strong>${signed(score)} pts</strong></div><div><small>${friend == null ? 'Personal best' : 'Friend'}</small><b>${signed(friend ?? best() ?? score)} pts</b></div></div>
+ <div class="row actions">${btn('share', 'Share challenge', icon('share-2') + 'Challenge', 'outline')}${btn('again', 'Try again', 'Try again', 'outline')}${btn('advance', 'Next shift', 'Next shift' + icon('arrow-right'), 'primary')}</div><div id="link"></div>
+ ${rivalRun ? `<button class="outline" id="switchCompare">Compare with ${review ? 'original shift' : 'friend'}</button>` : ''}
+ <p>${insight(f, b)} ${high(f)} high priority still waiting vs ${high(b)} in the ${review ? 'friend’s' : 'original'} ER.</p>
+ ${cases.map(([p, q]) => `<button data-person="${p.id}" class="case ${p.seen != null && (q.seen == null || p.wait < q.wait) ? 'helped' : 'delayed'}"><div><b>${p.name} · ${priority(p)}</b><small>${waitText(p)} vs ${waitText(q).toLowerCase()}</small></div>${icon('arrow-up-right')}</button>`).join('')}
+ ${report(f, b).replace('Baseline', opponent())}
+ <h3>Replay a decision</h3><p>Each difference shows how much that choice added to your final score compared with saving. Later choices stay fixed. Select a round to replay it.</p>
+ <div class="decisions">${plan.map((k, i) => `<button data-retry="${i}"><span>${time(i * 48)} · ${events[i].title}<small>${effects[i]}</small><small>You: ${choices[k][0]}${game.rival ? ' · Friend: ' + choices[game.rival[i]][0] : ''}</small></span>${icon('rotate-ccw')}</button>`).join('')}</div>
+ <p class="detail">Score relative to the original ER. Each minute of waiting during the shift costs 4 points for high priority, 2 for urgent or 1 for stable. Unseen patients add 30 weighted minutes at close. People who leave unseen count as waiting until 11 PM for scoring and add 90 points. Their timelines show when they actually left.</p>
+ ${btn('reviewMaps', 'Watch both shifts', icon('columns-2') + 'Watch both shifts', 'outline')}`,
   )
 }
+function sandbox() {
+  const stage = events[0]
+  show(
+    'Sandbox',
+    `<p>Change conditions at handoff and replay the same arrival sequence when staffing or transfer times change. Changing the arrival gap creates a different patient stream.</p>
+ ${Object.entries(ranges)
+   .map(
+     ([k, [min, max, label]]) =>
+       `<label class="setting">${label}<output>${stage[k] ?? 7}</output><input type="range" id="set-${k}" min="${min}" max="${max}" value="${stage[k] ?? 7}"></label>`,
+   )
+   .join('')}
+ ${btn('apply', 'Apply settings', 'Apply settings', 'primary')}`,
+  )
+  for (const el of document.querySelectorAll('.setting input')) {
+    el.oninput = () => {
+      el.previousElementSibling.textContent = el.value
+      el.style.setProperty('--progress', ((el.value - el.min) / (el.max - el.min)) * 100 + '%')
+    }
+    el.oninput()
+  }
+}
+let pending
+function confirmChange(fn) {
+  if (!plan.length || minute === 240) {
+    fn()
+    return
+  }
+  pending = fn
+  show(
+    'Leave this shift?',
+    `<p>Your current decisions will be lost.</p><div class="row actions">${btn('continue', 'Keep playing', 'Keep playing', 'outline')}${btn('leave', 'Leave shift', 'Leave shift', 'primary')}</div>`,
+  )
+}
+function change(d) {
+  route({
+    ...game,
+    shift: (game.shift + d + 3) % 3,
+    rival: null,
+    mode: game.mode === 'sandbox' ? 'sandbox' : 'classic',
+  })
+}
 const actions = {
-  shuffle: () => {
-    seed = 1 + Math.floor(Math.random() * 9999999)
-    change(0)
+  classic: () => confirmChange(() => route(parse('?shift=' + game.shift + '&seed=42'))),
+  exit: () => route(parse('')),
+  daily: () => confirmChange(() => route(parse('?daily=' + today()))),
+  sandbox: () => confirmChange(sandbox),
+  apply: () =>
+    route({
+      ...game,
+      config: Object.fromEntries(Object.keys(ranges).map((k) => [k, +$('#set-' + k).value])),
+      mode: 'sandbox',
+      rival: null,
+    }),
+  leave: () => {
+    const fn = pending
+    pending = null
+    fn()
   },
+  shuffle: () => route({ ...game, seed: Math.floor(Math.random() * 999999) + 1, rival: null }),
   help: () =>
     show(
       'How to play',
-      `<h3>1. Take over the ER</h3><p>Get as many people assessed as possible by 11 PM. Keep an eye on long waits and anyone who leaves unseen.</p><h3>2. Fund one change</h3><p>Choose extra staff or faster transfers, then start the shift. Blue blankets mean treatment. Patients under gold blankets are waiting for an inpatient bed.</p><h3>3. Follow the patients</h3><p>Pause, scrub through time, or tap a patient to compare with the unmodified shift. The patient list includes everyone, even when all 12 chairs are full.</p><h3>4. Try another strategy</h3><p>Replay the same arrivals or switch shifts with the arrows. Each hospital has a different bottleneck.</p>${btn('continue', 'Got it', 'Got it', 'primary')}`,
+      `<h3>1. Run the ER until 11 PM</h3><p>Make five decisions, each lasting 48 minutes. Aim to reduce waiting time, especially for high-priority patients. Your opponent is the same ER with no extra support.</p><h3>2. Spend seven credits</h3><p>One service costs a single credit each round. Others cost two. Save credits to handle later disruptions. Extra staff leave at the next decision.</p><h3>3. Read the room</h3><p>Gold blankets mark patients awaiting transfer. Red markers flag high-priority people waiting. Tap a patient to compare their timeline. Pause, rewind or jump to the next decision.</p><h3>4. Challenge a friend</h3><p>Each minute waiting costs 4, 2 or 1 point by priority. Unseen patients add 30 weighted minutes at close. Anyone who leaves unseen counts as waiting until 11 PM for scoring and adds 90 points. You earn the difference from the original shift. The daily scenario changes at midnight UTC.</p>${btn('continue', 'Got it', 'Got it', 'primary')}`,
     ),
   about: () =>
     show(
       'About the simulation',
-      `<p>This educational game uses synthetic patients. It does not predict hospital performance or give clinical advice.</p><p>A patient needs an ER bed, a doctor for assessment and nursing capacity. Resuscitation cases are excluded. High-priority patients go first, then urgent, then stable. Within each group, the earliest arrival goes first.</p><p>Each nurse covers two active patients or four boarders. Freeing inpatient beds adds two immediate transfers and doubles later transfer opportunities. Staff graphics are illustrative.</p><p>Seen counts new assessments. Average waits include only those first seen on this shift. Patients already in beds at 7 PM are excluded. Longest now measures the current queue.</p><a href="https://github.com/acarva203/no-beds/blob/main/engine.md" target="_blank" rel="noopener">Model assumptions and tests ↗</a>`,
+      `<p>Educational game with fictional patients and illustrative staffing. It has no clinical validation. No real patient data is used.</p><p>Each assessment needs a bed, nursing capacity and a doctor. Priority comes first, then arrival time. Resuscitation cases and deterioration are excluded. Nurses can cover two active patients or four boarders. Existing care continues when staffing falls.</p><p>Average waits include pre-shift time, only for people first seen during this shift. Points count waiting within the shift. A transfer boost opens up to two inpatient places immediately and doubles the transfer rate for one round.</p><a href="https://github.com/acarva203/no-beds/blob/main/engine.md" target="_blank" rel="noopener">Model and tests ↗</a>`,
     ),
   audio: () => {
     sound = !sound
@@ -419,76 +649,66 @@ const actions = {
   next: () => change(1),
   pause: toggle,
   start,
-  reset: init,
+  reset: () => confirmChange(() => route(game)),
   roster,
+  quickRoster: roster,
   back: roster,
   compare,
   results,
   returnReport: results,
-  finish: () => {
-    go(240)
+  reviewMaps: compare,
+  switchCompare: () => {
+    review = !review
     results()
   },
+  finish: reach,
   close: () => dialog.close(),
   continue: () => dialog.close(),
-  again: () => {
-    resume = false
-    dialog.close()
-    init()
-  },
-  advance: () => {
-    resume = false
-    dialog.close()
-    change(1)
-  },
+  again: () => route(game),
+  advance: () => change(1),
   share: async () => {
-    const url = new URL(location.href)
-    url.search = '?shift=' + shift + '&seed=' + seed
+    const url = new URL(
+      location.protocol === 'file:' ? 'https://no-beds-acarva203.vercel.app/' : location.href,
+    )
+    url.search = query(game, plan)
     const out = $('#link')
-    if (location.protocol === 'file:') {
-      out.innerHTML =
-        '<p>Offline game · Share this file and append <b>' +
-        url.search +
-        '</b> to its address to replay these arrivals.</p>'
-      return
-    }
     out.innerHTML =
-      '<p>Challenge a friend with the same arrivals.</p><input type="text" readonly aria-label="Challenge link">'
+      '<p>Share this link to compare results after five decisions.</p><input type="text" readonly aria-label="Challenge link">'
     out.lastChild.value = url.href
     out.lastChild.select()
     try {
       await navigator.clipboard.writeText(url.href)
-      out.firstChild.textContent = 'Challenge link copied.'
+      out.firstChild.textContent = 'Link copied. Your friend’s report will reveal your choices.'
     } catch {
       out.firstChild.textContent = 'Copy this challenge link.'
     }
   },
 }
-function change(d) {
-  shift = (shift + d + 3) % 3
-  if (location.protocol !== 'file:') history.replaceState(null, '', '?shift=' + shift + '&seed=' + seed)
-  init()
-}
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
-  if (!b) return
-  if (e.detail > 1 && ['finish', 'compare', 'results'].includes(b.id)) return
-  if (b.dataset.key) {
-    choice = b.dataset.key
-    document
-      .querySelectorAll('.card')
-      .forEach((el) => el.setAttribute('aria-pressed', el.dataset.key === choice))
-    beep()
-  }
+  if (!b || b.disabled) return
+  if (e.detail > 1 && ['finish', 'compare', 'results', 'start'].includes(b.id)) return
+  if (b.dataset.key) pick(b.dataset.key)
   if (b.dataset.speed) {
     speed = +b.dataset.speed
     render()
   }
   if (b.dataset.person) patient(run[minute].patients.find((a) => a.id === +b.dataset.person))
+  if (b.dataset.retry != null) {
+    checkpoints = checkpoints.slice(0, +b.dataset.retry)
+    plan = plan.slice(0, +b.dataset.retry)
+    choice = null
+    playing = resume = review = false
+    rivalRun = null
+    run = campaign(game.shift, plan, game.seed, game.config)
+    dialog.close()
+    go(limit(), true)
+  }
   actions[b.id]?.()
 })
-$('input').oninput = (e) => {
+$('#time').oninput = (e) => {
   playing = false
+  choice = null
   go(+e.target.value)
 }
 let anim = 0
@@ -499,8 +719,8 @@ function loop(now) {
     tick += dt * speed
     if (tick >= 250) {
       tick -= 250
-      go(minute + 1)
-      if (minute === 240) results()
+      if (minute + 1 >= limit()) reach()
+      else go(minute + 1)
     }
   }
   if (now - anim > 110 && !dialog.open && !reduceMotion.matches) {

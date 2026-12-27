@@ -1,14 +1,19 @@
 # No Beds
 
-Run an emergency department from 7 PM to 11 PM. Choose one intervention, then watch two copies of the same shift unfold. Click a patient to see how your decision changed their wait.
+Run an emergency department from 7 PM to 11 PM. Make five decisions with seven credits. Compare two copies of the same night, then click a patient to see how their experience changed.
 
 ![Friday night in the No Beds emergency department](docs/game.png)
 
 ## Play
 
-Choose Friday Night, Boarding Crisis or Flu Season with the arrows. Fund a doctor, two nurses or faster inpatient transfers. Press **Start shift**. At 1× a shift takes one minute. Pause or scrub the clock, open **Compare shifts** to run both rooms together, or use **Patient list** for keyboard access and overflow patients.
+Choose **Friday Night**, **Boarding Crisis** or **Flu Season**. Each round lasts 48 simulated minutes. Buy extra assessment capacity, nursing coverage or inpatient transfers, or save credits. Support lasts one round. Watch for changes in demand, staffing and available inpatient beds.
 
-See how many people reach assessment, then check who waited longer, who left unseen and who still needs care. **Try again** keeps the same arrivals. **New arrivals** changes the random seed. **Challenge** shares the scenario and seed without revealing your choice.
+Use **Compare shifts** for a synchronized replay. Click a patient to compare their timeline, including unresolved waits. The roster includes everyone beyond the twelve visible chairs. At closing, review how many points each decision added compared with saving, then play again from any decision.
+
+- **Daily challenge** gives everyone the same shift each UTC day. Personal bests stay in the current browser.
+- **Challenge** shares the scenario, seed, settings and decisions in a URL. Your friend plays the five rounds before seeing your strategy and comparing both hospitals. This is honor-system play. Anyone can inspect or change the URL.
+- **Sandbox** adjusts initial staffing, arrival frequency and inpatient transfer timing. Keep arrivals constant across strategies by leaving the seed and arrival rate unchanged.
+- **New arrivals** changes the seed for a new cohort and event schedule.
 
 ## Run locally
 

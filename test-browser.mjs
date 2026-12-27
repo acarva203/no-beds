@@ -1,8 +1,6 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { report } from './src/report.js'
-import { simulate } from './src/sim.js'
 
 const base = process.env.BASE_URL || 'http://localhost:5173/'
 const output = 'test-results'
@@ -53,46 +51,41 @@ async function patient(page, x, y) {
   else await canvas.click({ position })
 }
 
-function expectedRowValues(frame) {
-  const wait = (acuity) => {
-    const patients = frame.patients.filter(
-      (p) => p.seen !== null && p.seen >= 0 && (!acuity || p.acuity === acuity),
-    )
-    return patients.length
-      ? Math.round(patients.reduce((sum, p) => sum + p.seen - p.arrival, 0) / patients.length) + ' min'
-      : '—'
-  }
-  return [
-    String(frame.treated),
-    String(frame.waiting),
-    String(frame.left),
-    frame.waiting ? frame.longest + ' min' : '—',
-    wait(),
-    wait('Critical'),
-    wait('Urgent'),
-    wait('Stable'),
-  ]
-}
-async function checkReport(page, scenario, choice, seed) {
-  const table = page.locator('table[aria-label="Shift comparison"]:visible')
-  await table.waitFor()
-  for (const [i, policy] of [choice, 'baseline'].entries()) {
-    const values = await table.locator('tbody td:nth-child(' + (2 + i) + ')').allTextContents()
-    assert.deepEqual(values, expectedRowValues(simulate(scenario, policy, seed).at(-1)))
-  }
+const strategies = [
+  ['nurses', 'nurses', 'beds', 'doctor', 'hold'],
+  ['beds', 'doctor', 'hold', 'nurses', 'hold'],
+  ['hold', 'hold', 'hold', 'hold', 'hold'],
+]
+
+async function checkStart(page) {
+  await page.locator('#start').waitFor()
+  assert.ok(await page.locator('#start').isDisabled(), 'Start allowed without a decision')
+  assert.equal(await page.locator('[data-key][aria-pressed=true]').count(), 0)
+  assert.ok(await page.locator('[data-key=hold]').isEnabled())
 }
 
-async function checkComparisons() {
-  const page = await browser.newPage()
-  for (let shift = 0; shift < 3; shift++) {
-    const baseline = simulate(shift, 'baseline', 42).at(-1)
-    for (const policy of ['doctor', 'nurses', 'beds']) {
-      await page.setContent(report(simulate(shift, policy, 42).at(-1), baseline))
-      await checkReport(page, shift, policy, 42)
+async function round(page, strategy, inspect) {
+  let funds = 7
+  for (const [index, key] of strategy.entries()) {
+    await checkStart(page)
+    assert.equal(parseInt(await page.locator('.wallet').innerText()), funds)
+    for (const card of await page.locator('[data-key]').all()) {
+      const price = parseInt(await card.locator('.price').innerText()) || 0
+      assert.equal(await card.isDisabled(), price > funds)
     }
+    const selected = page.locator('[data-key=' + key + ']')
+    funds -= parseInt(await selected.locator('.price').innerText()) || 0
+    await selected.click()
+    const start = page.locator('#start')
+    if (index === 0 && inspect && page.viewportSize().width === 1366) await start.dblclick()
+    else if (inspect) await start.click()
+    else await start.press('Enter')
+    await page.locator('#finish').waitFor()
+    if (index === 0 && inspect) await inspect()
+    await page.click('#finish')
   }
-  await page.close()
-  console.log('PASS 9 report comparisons')
+  await page.locator('dialog[open] #share').waitFor()
+  return page.locator('dialog table').first().innerText()
 }
 
 async function play(page, capture) {
@@ -100,8 +93,6 @@ async function play(page, capture) {
   const click = (sel) => at(sel).click()
   const width = page.viewportSize().width
   const scenario = width === 1366 ? 0 : width === 390 ? 1 : 2
-  const policy = ['doctor', 'beds', 'nurses'][scenario]
-  const range = at('.controls input[type=range]')
   await click('#help')
   await at('dialog[open]').waitFor()
   await page.keyboard.press('Escape')
@@ -109,68 +100,92 @@ async function play(page, capture) {
   await click('#audio')
   await patient(page, 65, 185)
   await at('dialog[open]').waitFor()
-  assert.match(await at('dialog').innerText(), /Jo Reyes/)
-  await click('#back')
-  assert.equal(await at('[data-person]').count(), 24)
-  await click('[data-person="1"]')
-  assert.match(await at('dialog').innerText(), /Boarding/)
+  await click('#close')
+  await click('#roster')
+  assert.ok((await at('[data-person]').count()) > 0)
+  await at('[data-person]').first().click()
   await click('#close')
   for (let i = 0; i < scenario; i++) await click('#next')
-  for (const key of ['nurses', 'beds', policy]) {
-    await click('[data-key=' + key + ']')
-    assert.equal(await at('.card[aria-pressed=true]').count(), 1)
-  }
-  if (width === 1366) await at('#start').dblclick()
-  else await click('#start')
-  assert.equal(await at('dialog[open]').count(), 0, 'Unexpected modal after starting')
-  await click('[data-speed="4"]')
-  await page.waitForFunction(() => +document.querySelector('input').value > 1)
-  await click('#pause')
-  const paused = await range.inputValue()
-  await page.waitForTimeout(350)
-  assert.equal(await range.inputValue(), paused)
-  await range.press('Home')
-  await range.press('PageUp')
-  const minute = Number(await range.inputValue())
-  assert.ok(minute > 0 && minute < 240)
-  const f = simulate(scenario, policy, 42)[minute]
-  assert.equal(await at('#waiting').innerText(), String(f.waiting))
-  await capture('paused')
-  if (width === 390) {
-    await page.setViewportSize({ width: 844, height: 390 })
-    await capture('landscape')
-    assert.equal(Number(await range.inputValue()), minute)
-    await page.setViewportSize({ width: 390, height: 844 })
-  }
-  await click('#compare')
-  assert.equal(await at('.twins canvas').count(), 2)
-  await capture('compare')
-  await click('#continue')
-  await click('#finish')
-  await checkReport(page, scenario, policy, 42)
+  const title = await at('h1').innerText()
+  const strategy = strategies[scenario]
+  const report = await round(page, strategy, async () => {
+    const range = at('#time')
+    await page.waitForFunction(() => +document.querySelector('#time').value > 1)
+    await click('#pause')
+    const paused = await range.inputValue()
+    await page.waitForTimeout(400)
+    assert.equal(await range.inputValue(), paused)
+    await range.press('Home')
+    await range.press('ArrowRight')
+    assert.equal(await range.inputValue(), '1')
+    await capture('paused')
+    if (width === 390) {
+      await page.setViewportSize({ width: 844, height: 390 })
+      await capture('landscape')
+      assert.equal(await range.inputValue(), '1')
+      await page.setViewportSize({ width: 390, height: 844 })
+    }
+    await click('#compare')
+    assert.equal(await at('dialog canvas').count(), 2)
+    await click('#playBoth')
+    await page.waitForFunction(() => +document.querySelector('dialog input[type=range]').value > 2)
+    await click('#playBoth')
+    await capture('compare')
+    await click('#continue')
+  })
   await capture('report')
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await click('#share')
-  assert.match(await at('#link p').innerText(), /Copy this challenge link/i)
   const href = await at('#link input').inputValue()
-  assert.equal(new URL(href).search, '?shift=' + scenario + '&seed=42')
-  await click('#again')
-  await at('#start').press('Enter')
-  await range.press('End')
-  await click('#results')
-  await checkReport(page, scenario, policy, 42)
-  await click('#advance')
-  assert.equal(await range.inputValue(), '0')
+  const challenge = await page.context().browser().newPage()
+  challenge.setDefaultTimeout(6000)
+  challenge.on('pageerror', (e) => errors.push(e.stack))
+  try {
+    await challenge.goto(href)
+    await checkStart(challenge)
+    assert.equal(await challenge.locator('h1').innerText(), title)
+    assert.equal(await round(challenge, strategy), report)
+    assert.match(await challenge.locator('.scoreboard').innerText(), /Tie game/i)
+    await challenge.click('#switchCompare')
+    assert.match(await challenge.locator('dialog table').innerText(), /friend/i)
+    await challenge.click('#switchCompare')
+    await challenge.click('#advance')
+    await checkStart(challenge)
+  } finally {
+    await challenge.close()
+  }
+  await click('[data-retry="4"]')
+  await checkStart(page)
+  assert.equal(await at('#time').inputValue(), '192')
+  await click('[data-key=hold]')
   await click('#start')
-  await click('#reset')
-  assert.equal(await range.isDisabled(), true)
-  await page.goto(href)
-  await at('#start').waitFor()
-  assert.equal(await at('h1').innerText(), ['Friday Night', 'Boarding Crisis', 'Flu Season'][scenario])
+  await click('#finish')
+  assert.equal(await at('dialog table').first().innerText(), report)
+  await click('#again')
+  await checkStart(page)
+  if (width === 1366) {
+    await click('[data-key=hold]')
+    await click('#start')
+    await click('#reset')
+    await click('#leave')
+    await checkStart(page)
+    await click('#sandbox')
+    await at('#set-doctors').press('End')
+    await click('#apply')
+    await checkStart(page)
+    await capture('sandbox')
+    assert.match(await at('.resources').innerText(), /5 doctors/)
+    await click('#shuffle')
+    await click('#daily')
+    await checkStart(page)
+    await capture('daily')
+    await page.goto(base + '?shift=999&seed=bad&vs=%%&settings=invalid')
+    await checkStart(page)
+    assert.equal(await at('h1').innerText(), 'Friday Night')
+    assert.doesNotMatch(await at('.eyebrow').innerText(), /friend/i)
+  }
 }
-
 try {
-  await checkComparisons()
   await Promise.all(
     [
       [1366, 768],

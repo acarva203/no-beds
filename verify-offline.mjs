@@ -1,6 +1,8 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium' })
+const b = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+})
 try {
   const p = await b.newPage({ offline: true })
   const errors = []
@@ -11,24 +13,25 @@ try {
     route.fulfill({ path: 'dist/No-Beds.html', contentType: 'text/html' }),
   )
   await p.goto('https://offline.invalid/')
-  await p.click('#start')
-  await p.click('#pause')
-  await p.click('#compare')
-  await p.click('#playBoth')
-  await p.waitForFunction(() => +document.querySelector('.twinbar input').value > 2)
-  await p.click('#playBoth')
-  await p.locator('.twinbar input').press('End')
-  await p.click('#continue')
-  await p.click('#results')
-  assert.match(await p.locator('.case').innerText(), /Leo Garcia/)
-  await p.click('.case')
-  assert.match(await p.locator('dialog').innerText(), /15 min/)
-  await p.click('#returnReport')
+  for (const action of ['doctor', 'hold', 'nurses', 'hold', 'beds']) {
+    await p.click('[data-key=' + action + ']')
+    await p.click('#start')
+    if (action === 'doctor') {
+      await p.click('#pause')
+      await p.click('#compare')
+      await p.click('#playBoth')
+      await p.waitForFunction(() => +document.querySelector('dialog input[type=range]').value > 2)
+      await p.click('#playBoth')
+      await p.click('#continue')
+    }
+    await p.click('#finish')
+  }
+  await p.locator('dialog[open] #advance').waitFor()
   await p.click('#advance')
   await p.click('#shuffle')
-  assert.equal(await p.locator('h1').innerText(), 'Boarding Crisis')
+  await p.locator('[data-key=hold]').waitFor()
   assert.deepEqual(errors, [])
-  console.log('PASS offline comparison, patient tradeoff, next scenario and new seed')
+  console.log('PASS offline five decisions, comparison, next shift and shuffle')
 } finally {
   await b.close()
 }

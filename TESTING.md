@@ -2,13 +2,13 @@
 
 From the project root, install the pinned dependencies with `npm ci`, serve via `npm run dev -- --host 127.0.0.1`, and in another terminal run `BASE_URL=http://127.0.0.1:5173/ node test-browser.mjs`. Set `CHROMIUM_PATH` if Chromium is installed elsewhere. The test writes screenshots to the ignored test-results directory.
 
-## Preparation
+## V1 archive · Preparation
 
 - Read EVAL.md, src/art.js, src/sim.js, src/report.js and engine.md. Checked `which chromium`, ran Chromium 156.0.8078.79 using Playwright headlessly, ran `node --check test-browser.mjs` and `node --check src/art.js`. No setup failures.
 - Ran a Node ES module loop over three scenarios and three interventions with seed 42. Peak queue sizes ranged from 15 to 26 patients even though the waiting area draws 12 seats. Requested explicit overflow handling and keyboard-accessible patient lookup. Also flagged that staff illustrations can outnumber simulated doctors.
 - Isolated art smoke test in headless Chromium on a 1200×800 temporary page. Loaded src/art.js with module export keywords omitted in memory, drew `simulate(0)[0]` on a 600×400 canvas, and confirmed `hit(65,185)` returned waiting patient Jo Reyes and `hit(256,91)` returned boarding patient Cam Nguyen. Saved test-results/art.png for visual inspection. Reported desk/window overlap and one doctor standing on a wall.
 
-## Browser runs
+## V1 archive · Browser runs
 
 - Ran `node test-browser.mjs` against the Vite development server. Chromium passed all nine report comparisons and three complete scenarios on seed 42. First run had no console errors or unexpected horizontal overflow.
 - Inspected the full-page screenshots at 320×680, 390×844 and 1366×768. On small phones, the setup action may require scrolling and the report is vertically scrollable. Touching a seated patient opened the correct details. The outcome table exposed departures and the remaining queue.
@@ -17,3 +17,17 @@ From the project root, install the pinned dependencies with `npm ci`, serve via 
 - The rerun passed all nine report comparisons and all three integrated sessions after the fix. No console errors or page exceptions recurred. The integrated sessions cover help and Escape, audio toggling, seat hit testing, roster navigation, intervention selection, start, speed, pause stability, keyboard scrub and rewind, comparison, skip, replay via End, challenge fallback without clipboard access, next shift, reset and challenge reload. Rotation preserved the paused minute. The desktop double-click no longer skipped the game.
 
 The checks use Chromium with touch emulation. They do not establish native iOS behavior, screen reader usability, clinical accuracy, or uncoached player comprehension.
+
+## V2 five-decision game
+
+Run `npm run browser` with the development server on localhost:5173 or set `BASE_URL` to another served build. For the offline test, run `npm run offline` followed by `node verify-offline.mjs`. The offline test intercepts the initial navigation to serve the bundled HTML, then checks for failed network requests while Chromium is offline.
+
+The V2 test scripts replace V1's single-choice flow. They exercise all five rounds, a fresh browser context for shared challenges, a comparison, and an all-hold strategy. Run `node --check test-browser.mjs` and `node --check verify-offline.mjs` for syntax checks.
+
+### V2 results
+
+- Both scripts passed syntax checks. Ran `node test-browser.mjs` twice against Vite at localhost:5173 in headless Chromium 156.0.8078.79. Desktop 1366×768 and touch-emulated 390×844 and 320×680 all passed, including the expanded second run. No page exceptions, main-session console errors or page-wide horizontal overflow were observed.
+- Each of the three scenarios used a separate strategy on seed 42. One spent all seven credits before the last decision. One held every round. The test checked card availability against the remaining balance, required an explicit selection at every round, stepped through five checkpoints, and replayed decision five from minute 192.
+- Fresh browser contexts opened the challenge URLs with the original browser's clipboard disabled. Identical choices produced the same results table and a tie. Switching to the friend's metrics, advancing and starting over succeeded. The desktop session also exercised leave confirmation, a five-doctor sandbox, shuffle, daily mode and malformed `?shift=999&seed=bad&vs=%%&settings=invalid` fallback.
+- Other checks covered patient hit testing, roster, help, audio toggle, keyboard timeline controls, comparison playback, double-clicking Start and rotating the 390px viewport. The compact phone layout requires scrolling down for all four options and Start. The browser tests skip ahead using the checkpoint control after inspecting the first round. They do not measure real-world game balance or verify medical fidelity.
+- Ran `node verify-offline.mjs` against dist/No-Beds.html with Chromium offline. Five decisions, comparison playback, next shift and shuffle passed with no failed requests or page errors.
