@@ -25,7 +25,9 @@ For a self-contained game, run `npm run offline` and open `dist/No-Beds.html`. V
 
 ## Vercel
 
-[Import this repository into Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2Facarva203%2Fno-beds). Use the repository root and Vite preset. The production build uses `npm run build` and serves `dist`. No environment variables are required.
+[Play No Beds](https://no-beds-acarva203.vercel.app/)
+
+Vercel tracks `acarva203/no-beds` on GitHub. Each push to `main` triggers a production build. Successful builds update the live URL. The Vite project runs `npm run build` at the repository root and serves `dist`. No application environment variables are required.
 
 ## What the simulation means
 
