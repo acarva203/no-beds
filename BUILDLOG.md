@@ -74,3 +74,18 @@ Added `vercel.json` for Vite, `npm run build` and the `dist` output directory, p
 - Implemented synchronized comparison playback, a patient-specific report link and randomized arrival seeds. Limited extra animation for reduced motion preferences. The first attempt at Latin-only variable font imports failed because the packages do not export latin.css. Restored the default font imports.
 - Ran npm run offline. The packaging script embeds the built JS, CSS, fonts and logo in dist/No-Beds.html. The cloud Chromium policy blocked file URL navigation with ERR_BLOCKED_BY_ADMINISTRATOR. The test now serves the single HTML through Playwright request interception with browser networking offline. node verify-offline.mjs passed playback, comparison controls, case inspection, switching shifts and changing the seed.
 - Tested the production bundle with npm run check and the browser runner. See TESTING.md for the coverage of the integrated checks.
+
+## Production verification and temporary deployment
+
+- Served the production bundle on local port 4173. Ran `node test-browser.mjs` with `BASE_URL` pointing to that local preview. The browser suite passed.
+- Vercel CLI 69.10.0 initially failed on `deploy --temporary --yes --json` with `ENOENT` under `/home/agent/.cache/com.vercel.cli`. Retried with writable cache, configuration and data directories.
+
+```sh
+export XDG_CACHE_HOME=/tmp/vcache
+export XDG_CONFIG_HOME=/tmp/vdata XDG_DATA_HOME=/tmp/vdata
+export npm_config_cache=/tmp/npm-cache
+/tmp/vcli/node_modules/.bin/vercel deploy --temporary --yes --json
+```
+
+- Temporary deployment succeeded. It requires a claim within 60 minutes to retain it. Removed the CLI's duplicate `.vercel` ignore rule.
+- Remote navigation in this environment's Chromium failed with `ERR_CERT_AUTHORITY_INVALID`. Downloaded all 20 deployed files with `curl -fsSL` and verified each matched the local production build byte for byte. For a second integration run, Playwright intercepted requests to the deployed origin and fetched each live response with curl -fsSL using the system trust store. The same three viewport sessions and all nine report comparisons passed with those responses. Direct remote Chromium navigation remains unverified.
