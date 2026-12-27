@@ -1,23 +1,25 @@
 {
   "name": "no-beds",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "A playable, seeded emergency department simulation.",
   "scripts": {
     "test": "node --test src/sim.test.js",
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "offline": "npm run build && node offline.mjs",
+    "browser": "node test-browser.mjs",
+    "check": "npm test && node eval.mjs && npm run build"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",
     "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.1",
-    "lucide": "^1.96.0",
+    "lucide": "^1.96.0"
+  },
+  "devDependencies": {
     "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "vite": "^8.4.6"
   }
 }
