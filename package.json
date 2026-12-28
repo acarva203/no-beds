@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "offline": "npm run build && node offline.mjs",
-    "browser": "node test-browser.mjs && node test-v3.mjs && node test-tutorial.mjs",
+    "browser": "node test-browser.mjs && node test-v3.mjs && node test-tutorial.mjs && node test-replay.mjs",
     "check": "npm test && node eval.mjs && node campaign-eval.mjs && npm run build",
     "benchmark": "node benchmark.mjs --check",
     "calibrate": "node calibration.mjs"

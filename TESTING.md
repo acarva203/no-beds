@@ -63,3 +63,13 @@ The [W3C seek slider example](https://www.w3.org/WAI/ARIA/apg/patterns/slider/ex
 - Select **Patient timelines** under the map. The dialog lists buttons named “Open timeline for …”. In step 5 of practice, select **Open patient timeline for Mina Adams**.
 - Find the named region **Patient timeline for Mina Adams** or select `[data-timeline="patient"]`. Each named ordered list contains events with `data-event`, a signed `data-minute` relative to handoff, and a local 24-hour `time[datetime]`. The replay never shows future events.
 - Run `node --test src/timeline.test.js` for cursor and event ordering checks. Run `npm run browser` to check discovery by accessible role and name, including closing and reopening the tutorial history.
+
+## Timeline discovery and replay
+
+Run `BASE_URL=http://127.0.0.1:5173/ node test-replay.mjs` against a running build. The 320 × 640 Chromium test covers opening choices, touch targets, precise time selection, patient search and return, keyboard navigation, focus restoration, a pending choice and a bookmarked minute across rounds.
+
+For a blind check, give a fresh reviewer only this task.
+
+> Play until your second decision. Go back to 7:26 PM. Pick a patient and explain what happened to them in each hospital by then. Return to the second decision, continue playing, then revisit the same person at the same time.
+
+Use a fresh browser session without help or the tutorial. Record first taps, corrections, extra scrolling, whether the reviewer distinguishes assessment time from waiting time, and the overall grade. Repeat at 390 × 844 and 320 × 640. With Friday Night and Free inpatient beds, Mina Moore arrived at 6:25 PM and was seen at 7:01 PM in bed 1 versus 7:09 PM in bed 5 in Original. Rewinding to 7:05 PM must hide the later assessment.

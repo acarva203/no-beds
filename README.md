@@ -14,7 +14,7 @@ Run an emergency department from 7 PM to 11 PM. Make five decisions with seven c
 
 Choose **Friday Night**, **Boarding Crisis** or **Flu Season**. Each round lasts 48 simulated minutes. Buy extra assessment capacity, nursing coverage or inpatient transfers, or save credits. Support lasts one round. Watch for changes in demand, staffing and available inpatient beds.
 
-Drag the **Shift timeline** or use the arrow keys to review a minute. **Compare shifts** replays both ERs together. Open **Patient timelines** under the map or select a patient to compare arrivals, first assessments and unresolved waits. The list includes people beyond the twelve visible chairs. At closing, review how many points each decision added compared with saving, then play again from any decision.
+Drag the **Shift timeline**, select the clock for an exact time, or step one minute with the arrow keys. Jump back to the next decision without losing your selection. **Compare shifts** replays both ERs together. Open **Patient timelines** under the map or select a patient to compare arrivals, first assessments and unresolved waits. Search by name or reopen the last patient at the top of the list. It includes people beyond the twelve visible chairs. At closing, review how many points each decision added compared with saving, then play again from any decision.
 
 - **Daily challenge** gives everyone the same shift each UTC day. Personal bests stay in the current browser.
 - **Challenge** shares the scenario, seed, settings, decisions and featured patient via a link or a PNG with a QR code. Your friend plays the five rounds before seeing your strategy and comparing both hospitals. This is honor-system play. Anyone can inspect or change the URL.

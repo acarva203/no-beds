@@ -100,6 +100,8 @@ let game = parse(location.search),
   rivalRun,
   review = false
 let checkpoints = []
+let recentPatient = null
+let lastReplay = null
 const limit = () => plan.length * 48
 const deciding = () => minute === limit() && minute < 240
 const current = () => Math.max(0, Math.ceil(minute / 48) - 1)
@@ -122,9 +124,9 @@ ${btn('help', 'How to play', icon('circle-help') + '<span>How to play</span>')}$
 <div class="zone reception">Reception</div><div class="zone waiting">Waiting room</div><div class="zone treatment">Treatment</div><div class="zone station">Nurses’ station</div>
 </div></div>
 <div class="ticker">${icon('activity')}<span id="update"></span><button id="quickRoster" data-action="patient-timelines" aria-haspopup="dialog">Patient timelines ${icon('chevron-right')}</button></div>
-<section class="shift-track" data-timeline="shift" aria-label="Shift timeline"><div class="track-heading"><label for="time">Shift timeline</label><span id="seek-help"></span></div>
-<div class="controls">${btn('pause', 'Play shift', icon('play'), 'square dark')}<strong id="clock">7:00 PM</strong>
-<input id="time" type="range" aria-describedby="seek-help" min="0" max="240" value="0"><span class="end">11:00 PM</span><div class="speeds">${[1, 2, 4].map((v) => `<button data-speed="${v}">${v}×</button>`).join('')}</div></div>
+<section class="shift-track" data-timeline="shift" aria-label="Shift timeline"><div class="track-heading"><label for="time">Shift timeline</label><button id="jumpChoices">Choose support ↓</button><span id="seek-help"></span><button id="lastReplay" hidden></button><button id="toDecision" hidden></button></div>
+<div class="controls"><button id="nextChoice"></button>${btn('pause', 'Play shift', icon('play'), 'square dark')}
+<div class="scrubber"><button id="minuteBack" aria-label="Back one minute" title="Back one minute">−1 min</button><button id="clock" aria-haspopup="dialog" title="Choose an exact time">7:00 PM</button><button id="minuteForward" aria-label="Forward one minute" title="Forward one minute">+1 min</button></div><div class="time-scale"><span id="scrub-preview" aria-hidden="true"></span><input id="time" type="range" aria-describedby="seek-help" min="0" max="240" value="0"><div id="ticks"></div></div><div class="speeds">${[1, 2, 4].map((v) => `<button data-speed="${v}">${v}×</button>`).join('')}</div></div>
 </section></section><aside></aside></main>
 <footer><div><span class="dot"></span>Treatment <span class="dot gold"></span>Boarding</div><div class="spacer"></div>${btn('shuffle', 'New arrivals', icon('rotate-ccw') + 'New arrivals')}${btn('about', 'About the simulation', icon('info') + 'About the simulation')}</footer>`
 const ward = hospital($('#ward'))
@@ -142,6 +144,8 @@ function beep(hz = 520) {
   a.stop(audio.currentTime + 0.17)
 }
 function init() {
+  recentPatient = null
+  lastReplay = null
   plan = []
   checkpoints = []
   tracked = null
@@ -233,13 +237,14 @@ function panel() {
  <div><b>${!funds && k === 'hold' ? 'Keep staffing' : title}</b>${k === 'hold' ? '' : '<small>' + desc + '</small>'}</div><span class="price">${price ? icon('coins') + price : 'Free'}</span></button>`
    })
    .join('')}</div>
- <button class="primary" id="start" disabled>${icon('play')}${i ? 'Continue shift' : 'Start shift'}</button>`
+ <button class="primary" id="start" ${choice ? '' : 'disabled'}>${icon('play')}${i ? 'Continue shift' : 'Start shift'}</button>`
      : `<div class="row pick"><h2>${done ? 'Shift complete' : 'Round ' + (step + 1) + ' of 5'}</h2><span id="state"></span></div>
  <div id="progress"></div>
  ${btn('compare', 'Compare shifts', icon('columns-2') + 'Compare shifts', 'outline')}
  ${done ? btn('results', 'View results', 'View results' + icon('arrow-right'), 'primary') : btn('finish', 'Jump to checkpoint', icon('skip-forward') + (i === 5 ? 'Skip to results' : minute < limit() - 48 ? 'Return to decision' : 'Next decision'), 'primary')}`
  }
  `
+  if (isPick && choice) $('.prompt').textContent = choices[choice][1]
   refresh()
 }
 function pick(k) {
@@ -249,6 +254,8 @@ function pick(k) {
   document.querySelectorAll('.card').forEach((n) => n.setAttribute('aria-pressed', n.dataset.key === k))
   $('#start').disabled = false
   $('.prompt').textContent = choices[k][1]
+  if (innerWidth <= 400 && $('#start').getBoundingClientRect().bottom > innerHeight)
+    $('aside').scrollIntoView({ block: 'nearest' })
   beep()
 }
 function start() {
@@ -267,7 +274,6 @@ function go(m, force = false) {
   const before = minute
   minute = Math.max(0, Math.min(m, limit()))
   if (minute === limit()) {
-    choice = null
     playing = false
     if (minute === 240) {
       if (!assisted) best(total(base[240]) - total(run[240]))
@@ -287,7 +293,7 @@ function reach() {
   go(limit())
   beep(820)
   if (minute === 240) results()
-  else if (innerWidth < 981) $('aside').scrollIntoView({ block: 'nearest' })
+  else if (innerWidth > 720 && innerWidth < 981) $('aside').scrollIntoView({ block: 'nearest' })
 }
 function toggle() {
   if (minute === limit()) {
@@ -345,16 +351,43 @@ function render() {
             ? 'Longest wait now: ' + f.longest + ' min · ' + f.left + ' left unseen'
             : 'No one waiting'
   $('#update').textContent = update
+    .replace(/(\d+) min/g, '$1\u00a0min')
+    .replace('cost 4×', 'cost\u00a04×')
   $('.ticker').classList.toggle('attention', !!count && !paused)
   slider.max = limit() || 240
-  $('.shift-track .end').textContent = time(limit() || 240)
-  $('#seek-help').textContent = plan.length
-    ? 'Drag or use arrow keys to replay'
-    : 'Opens after your first decision'
+  const ticks = $('#ticks')
+  if (ticks.dataset.limit !== String(limit())) {
+    $('#clock').disabled = !plan.length
+    ticks.dataset.limit = limit()
+    ticks.innerHTML = [0, 1, 2, 3, 4]
+      .map((n) => {
+        const m = (Number(slider.max) * n) / 4
+        return `<button data-seek="${m}" aria-label="Replay at ${time(m)}" ${!plan.length ? 'disabled' : ''}>${time(m).split(' ')[0]}</button>`
+      })
+      .join('')
+  }
+  const reviewing = !playing && minute < limit()
+  const canReplay = !reviewing && lastReplay != null && lastReplay < limit() && lastReplay !== minute
+  $('#lastReplay').hidden = !canReplay
+  if (canReplay) $('#lastReplay').textContent = 'Revisit ' + time(lastReplay)
+  $('#scrub-preview').textContent = time(minute)
+  $('.time-scale').style.setProperty('--cursor', (minute * 100) / (limit() || 240) + '%')
+  $('#seek-help').hidden = reviewing || canReplay
+  $('#seek-help').textContent = !plan.length
+    ? 'Opens after your first decision'
+    : 'Tap or drag to replay'
+  $('#toDecision').hidden = !reviewing
+  $('#toDecision').textContent =
+    limit() === 240 ? 'Jump to 11 PM report' : 'Jump to ' + time(limit()).split(' ')[0] + ' decision'
+  $('#minuteBack').disabled = minute === 0
+  $('#minuteForward').disabled = minute === limit()
+  $('#clock').setAttribute('aria-label', time(minute) + ', choose an exact time')
   slider.value = minute
   slider.disabled = !plan.length
   slider.style.setProperty('--progress', (minute * 100) / (limit() || 240) + '%')
   slider.setAttribute('aria-valuetext', time(minute))
+  if (deciding())
+    $('#nextChoice').textContent = 'Decision ' + (plan.length + 1) + ' of 5 · Choose support ↓'
   $('#pause').disabled = deciding()
   $('#pause').innerHTML = icon(playing ? 'pause' : 'play')
   $('#pause').title = deciding() ? 'Choose an intervention' : playing ? 'Pause shift' : 'Play shift'
@@ -414,20 +447,53 @@ dialog.onclose = () => {
   resume = false
   review = false
   render()
+  // Native focus restoration can finish after the close event, especially
+  // when a replay replaced the control that first opened the dialog.
+  requestAnimationFrame(() => {
+    if (
+      dialog.open ||
+      (document.activeElement !== document.body && !dialog.contains(document.activeElement))
+    )
+      return
+    const target = deciding()
+      ? $('.card[aria-pressed=true]') || $('.card:not(:disabled)')
+      : $('#results') || $('#time')
+    target?.focus()
+  })
 }
-function roster() {
+function roster(fromComparison = false, filter = '', selected = null) {
   const list = [...run[minute].patients].sort(
     (a, b) =>
+      (b.id === recentPatient) - (a.id === recentPatient) ||
       (b.status === 'Waiting') - (a.status === 'Waiting') ||
       (b.acuity === 'Critical') - (a.acuity === 'Critical') ||
       b.wait - a.wait,
   )
   show(
     'Patient timelines',
-    `<p>${time(minute)} · ${list.length} patients so far. Choose a patient to compare events.</p><div class="list">${list.map((p) => `<button data-person="${p.id}" aria-label="Open timeline for ${p.name}, ${priority(p)}, ${p.status}"><b>${p.name}</b><span>${priority(p)}</span><span>${p.status === 'Waiting' ? p.wait + 'm wait' : p.status}</span>${icon('chevron-right')}</button>`).join('')}</div>`,
+    `<p>${time(minute)} · ${list.length} patients so far. Choose a patient to compare events.</p>
+    ${fromComparison ? btn('toComparison', 'Back to comparison', 'Back to comparison', 'outline') : ''}
+    <input id="patient-search" type="search" aria-label="Find a patient" placeholder="Find a patient by name" autocomplete="off">
+    <p id="no-match" role="status" hidden>No matching patients at ${time(minute)}.</p>
+    <div class="list">${list.map((p) => `<button data-person="${p.id}" aria-label="Open timeline for ${p.name}, ${priority(p)}, ${p.status}"><b>${p.name}${p.id === recentPatient ? '<small>Last viewed</small>' : ''}</b><span>${priority(p)}</span><span>${p.status === 'Waiting' ? p.wait + 'm wait' : p.status}</span>${icon('chevron-right')}</button>`).join('')}</div>`,
   )
+  const search = $('#patient-search')
+  const buttons = [...dialog.querySelectorAll('.list button')]
+  search.oninput = () => {
+    const name = search.value.trim().toLowerCase()
+    for (const button of buttons)
+      button.hidden = !button.querySelector('b').firstChild.textContent.toLowerCase().includes(name)
+    $('#no-match').hidden = buttons.some((button) => !button.hidden)
+  }
+  search.value = filter
+  search.oninput()
+  if (selected) dialog.querySelector('[data-person="' + selected + '"]')?.focus()
 }
 function patient(p) {
+  recentPatient = p.id
+  const fromComparison = dialog.open && !!dialog.querySelector('#playBoth,#toComparison')
+  const fromList = dialog.open && !!$('#patient-search')
+  const filter = fromList ? $('#patient-search').value : ''
   const fromReport = dialog.open && !!$('#link')
   const other = activeRun()[minute].patients[p.id - 1]
   const block = {}
@@ -435,8 +501,9 @@ function patient(p) {
     for (const reason of run[m].reasons) block[reason] = (block[reason] || 0) + 1
   show(
     p.name,
-    `<p>Patient #${p.id} · ${priority(p)}</p>
+    `<div class="patient-details"><p>Patient #${p.id} · ${priority(p)}</p>
  ${patientTimeline(run, activeRun(), p, minute, opponent())}
+ <small class="comparison-key">${review && rivalRun ? 'Friend shows the same arrivals with your friend’s decisions.' : 'Original has the same arrivals without extra staff or faster transfers.'}</small>
  <table><thead><tr><th>${time(minute)}</th><th>Your ER</th><th>${opponent()}</th></tr></thead><tbody>${[
    ['Status', (a) => a.status],
    ['First seen', (a) => (a.seen == null ? '—' : time(a.seen))],
@@ -447,7 +514,7 @@ function patient(p) {
    .join('')}</tbody></table>
  ${
    Object.keys(block).length
-     ? `<p>${Object.entries(block)
+     ? `<p><b>In your ER</b> · ${Object.entries(block)
          .map(
            ([k, v]) =>
              ({
@@ -465,16 +532,19 @@ function patient(p) {
      : ''
  }
  ${minute === 240 ? whatIf(game, plan, run[240], p) : ''}
- <p>Wait stops at assessment or departure. Unresolved waits show elapsed time.</p>
- ${fromReport ? btn('returnReport', 'Back to report', 'Back to report', 'outline') : btn('back', 'Patient timelines', 'Patient timelines', 'outline')}`,
+ <p>Wait ends at assessment or departure. Ongoing waits show time so far.</p></div>
+ ${fromReport ? btn('returnReport', 'Back to report', 'Back to report', 'outline') : ''}
+ ${fromComparison ? btn('toComparison', 'Back to comparison', 'Back to comparison', 'outline') : ''}
+ ${!fromReport ? btn('back', 'Patient timelines', 'Patient timelines', 'outline') : ''}`,
   )
+  if (!fromReport) $('#back').onclick = () => roster(fromComparison, filter, fromList ? p.id : null)
 }
 function compare() {
   let playingBoth = false
   const other = activeRun()
   show(
     'Same arrivals, two ERs',
-    `<p>Select a patient in either ER to open their timeline.</p><div class="twins">${[run, other].map((s, i) => `<div><h3>${i ? opponent() : 'Your shift'}</h3><canvas></canvas><small>${s[minute].waiting} waiting · ${s[minute].treated} seen · ${s[minute].left} left unseen</small></div>`).join('')}</div><label class="track-heading" for="comparison-time">Comparison timeline</label><div class="controls twinbar" data-timeline="comparison">${btn('playBoth', 'Play comparison', icon('play'), 'square dark')}<strong></strong><input type="range" id="comparison-time" min="0" max="240"><span class="end">11:00 PM</span></div>${btn('continue', 'Return to shift', 'Return to shift', 'outline')}`,
+    `<div class="comparison-tools"><p>${review && rivalRun ? 'Friend shows your friend’s decisions for the same arrivals.' : 'Original uses the same arrivals with no extra support.'} Select a patient on either map or from the list.</p>${btn('compareRoster', 'Patient timelines', 'Patient timelines', 'outline')}</div><div class="twins">${[run, other].map((s, i) => `<div><h3>${i ? opponent() : 'Your shift'}</h3><canvas></canvas><small>${s[minute].waiting} waiting · ${s[minute].treated} seen · ${s[minute].left} left unseen</small></div>`).join('')}</div><label class="track-heading" for="comparison-time">Comparison timeline</label><div class="controls twinbar" data-timeline="comparison">${btn('playBoth', 'Play comparison', icon('play'), 'square dark')}<strong></strong><input type="range" id="comparison-time" min="0" max="240"><span class="end">11:00 PM</span></div>${btn('continue', 'Return to shift', 'Return to shift', 'outline')}`,
     true,
   )
   const maps = [...document.querySelectorAll('.twins canvas')].map((el) => {
@@ -638,6 +708,7 @@ function strategy() {
   )
 }
 function replacePlan(next) {
+  lastReplay = null
   const old = { plan, assisted }
   plan = next
   undoPlan = old
@@ -713,6 +784,44 @@ function openPractice() {
   tutorial(show, art, { label, note })
 }
 const actions = {
+  clock: () => {
+    const buttons = Array.from(
+      { length: limit() + 1 },
+      (_, m) =>
+        `<button data-minute="${m}" tabindex="${m === minute ? 0 : -1}" aria-current="${m === minute ? 'time' : 'false'}">${time(m).split(' ')[0]}</button>`,
+    )
+    show(
+      'Choose a time',
+      `<p>Shift timeline · 7 PM to ${time(limit())}</p><small class="key-help">Use the arrow keys to move and Enter to select.</small><div class="minute-grid">${buttons.join('')}</div>`,
+    )
+    // One tab stop for up to four hours of five-column minute buttons.
+    const grid = $('.minute-grid')
+    grid.onkeydown = (event) => {
+      const m = Number(event.target.dataset.minute)
+      const target = {
+        ArrowLeft: m - 1,
+        ArrowRight: m + 1,
+        ArrowUp: m - 5,
+        ArrowDown: m + 5,
+        Home: 0,
+        End: limit(),
+      }[event.key]
+      if (typeof target !== 'number') return
+      event.preventDefault()
+      const next = grid.children[Math.max(0, Math.min(limit(), target))]
+      grid.querySelector('[tabindex="0"]').tabIndex = -1
+      next.tabIndex = 0
+      next.focus()
+    }
+    const current = $('.minute-grid [aria-current=time]')
+    current.focus({ preventScroll: true })
+    current.scrollIntoView({ block: 'center' })
+  },
+  nextChoice: () => actions.jumpChoices(),
+  jumpChoices: () => {
+    $('aside').scrollIntoView({ block: 'start' })
+    $('.card')?.focus({ preventScroll: true })
+  },
   lab: () => researchLab(game.shift),
   strategy,
   undo: () => {
@@ -780,8 +889,12 @@ const actions = {
   pause: toggle,
   start,
   reset: () => confirmChange(() => route(game)),
-  quickRoster: roster,
-  back: roster,
+  quickRoster: () => roster(),
+  compareRoster: () => roster(true),
+  toComparison: () => {
+    compare()
+    $('#compareRoster').focus()
+  },
   compare,
   results,
   returnReport: results,
@@ -790,6 +903,18 @@ const actions = {
   switchCompare: () => {
     review = !review
     results()
+  },
+  lastReplay: () => {
+    seek(lastReplay)
+    $('#time').focus({ preventScroll: true })
+  },
+  minuteBack: () => seek(minute - 1),
+  minuteForward: () => seek(minute + 1),
+  toDecision: () => {
+    reach()
+    if (!deciding()) return
+    if (innerWidth <= 720) $('#nextChoice').focus()
+    else ($('.card[aria-pressed=true]') || $('.card:not(:disabled)'))?.focus()
   },
   finish: reach,
   close: () => dialog.close(),
@@ -807,6 +932,13 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b || b.disabled) return
   if (e.detail > 1 && ['finish', 'compare', 'results', 'start'].includes(b.id)) return
+  if (b.dataset.minute !== undefined) {
+    resume = false
+    dialog.close()
+    seek(Number(b.dataset.minute))
+    return
+  }
+  if (b.dataset.seek !== undefined) seek(Number(b.dataset.seek))
   if (b.dataset.key) pick(b.dataset.key)
   if (b.dataset.lab != null) researchLab(+b.dataset.lab)
   if (b.dataset.swap) {
@@ -824,6 +956,7 @@ document.addEventListener('click', (e) => {
   if (b.dataset.person) patient(run[minute].patients.find((a) => a.id === +b.dataset.person))
   review = previousReview
   if (b.dataset.retry != null) {
+    lastReplay = null
     undoPlan = null
     assisted = true
     checkpoints = checkpoints.slice(0, +b.dataset.retry)
@@ -837,11 +970,18 @@ document.addEventListener('click', (e) => {
   }
   actions[b.id]?.()
 })
-$('#time').oninput = (e) => {
-  playing = false
-  choice = null
-  go(+e.target.value)
+function revealReplay() {
+  if (innerWidth <= 720 && minute < limit() && $('.ticker').getBoundingClientRect().top < 0)
+    $('.game').scrollIntoView({ block: 'end', behavior: 'instant' })
 }
+function seek(target, reveal = true) {
+  if (target < limit()) lastReplay = target
+  playing = false
+  go(target)
+  if (reveal) revealReplay()
+}
+$('#time').oninput = (e) => seek(+e.target.value, false)
+$('#time').onchange = revealReplay
 let anim = 0
 function loop(now) {
   const dt = Math.min(100, now - last)

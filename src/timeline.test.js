@@ -36,3 +36,13 @@ test('every event is ordered and grounded in the patient history, including hand
       }
   }
 })
+
+test('the handoff labels existing care separately from a new event', () => {
+  const frames = campaign(1, [], 21)
+  const inherited = frames[0].patients.filter((p) => p.bed != null)
+  for (const p of inherited) {
+    const event = eventsFor(frames, p.id, 0).at(-1)
+    assert.equal(event.minute, 0)
+    assert.match(event.label, /at handoff/)
+  }
+})

@@ -20,8 +20,8 @@ export function eventsFor(frames, id, end) {
     previous = p.status
     if (p.status === 'Waiting') continue
     const desc = {
-      Treatment: p.seen === m ? 'First seen' : 'In treatment',
-      Boarding: 'Awaiting transfer',
+      Treatment: p.seen === m ? 'First seen' : 'In treatment at handoff',
+      Boarding: m === 0 ? 'Already awaiting transfer at handoff' : 'Awaiting transfer',
       Admitted: 'Moved upstairs',
       Discharged: 'Discharged',
       Left: 'Left unseen',
