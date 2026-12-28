@@ -4,6 +4,8 @@ Run an emergency department from 7 PM to 11 PM. Make five decisions with seven c
 
 ![Friday night in the No Beds emergency department](docs/game.png)
 
+[Play the interactive tutorial](https://no-beds-acarva203.vercel.app/?tutorial=1). Try a decision in a crowded ER, check the queue after 48 minutes and follow Mina through closing. Open **How to play** to practice again without changing your shift.
+
 ## Try a challenge
 
 [Play Boarding Crisis](https://no-beds-acarva203.vercel.app/?shift=1&seed=21&play=n3&patient=52) with the same patients as a friend. Can you get Mina Adams assessed? A higher score can still leave her waiting. Open **Test other strategies** after the fifth round to see which affordable change helps her most. Retrying a round or using a scored suggestion starts a practice replay and keeps your personal best intact.

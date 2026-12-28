@@ -42,3 +42,7 @@ Run `npm run check`, `npm run benchmark`, `npm run offline` and `node verify-off
 - Friday Night, seed 2. Buy one doctor then save. Legacy and current games store 16 and 320 separately.
 
 The native share test substitutes a capture function for the operating system share sheet. The QR test decodes PNG pixels in software. Physical devices, camera scanning and recipient apps still need field testing.
+
+## Tutorial
+
+Run `npm run browser` against the production preview. The tutorial script checks the four opening choices, 48-minute comparison, Mina’s final wait, replay, Escape, direct link and preservation of a selected action, storage and round progress at all three viewport sizes. The preview can reuse a running server if its index matches dist/index.html. Managed Chromium blocks direct file navigation, so `node verify-offline.mjs` serves the single HTML bundle through Playwright with the network disabled and plays through the tutorial before running the full shift.

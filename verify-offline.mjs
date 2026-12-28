@@ -13,6 +13,11 @@ try {
     route.fulfill({ path: 'dist/No-Beds.html', contentType: 'text/html' }),
   )
   await p.goto('https://offline.invalid/')
+  await p.click('#tutorial')
+  await p.click('[data-lesson=beds]')
+  await p.click('#lesson-end')
+  assert.match(await p.innerText('.lesson-person'), /Mina Adams/)
+  await p.click('#continue')
   for (const action of ['doctor', 'hold', 'nurses', 'hold', 'beds']) {
     await p.click('[data-key=' + action + ']')
     await p.click('#start')

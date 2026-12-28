@@ -1,3 +1,4 @@
+import { tutorial } from './tutorial.js'
 import { darePatient } from './game.js'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/manrope'
@@ -235,6 +236,7 @@ function panel() {
  <div class="resources"><span>${stage.doctors} doctor${stage.doctors === 1 ? '' : 's'}</span><span>${stage.nurses} nurses</span><span>Transfer / ${stage.cadence}m</span></div>
  <div class="compact-status"><span>${frame.waiting} waiting</span><span>${high(frame)} high priority</span><span>${frame.boarding} boarding</span><span>${frame.occupied}/12 beds</span></div>
  <div class="row pick"><h2>Decision ${i + 1} <em>of 5</em></h2><span class="wallet">${icon('coins')}${funds} credit${funds === 1 ? '' : 's'}</span></div>
+ ${!i ? btn('tutorial', 'Play tutorial', icon('circle-help') + 'New here? Play tutorial →') : ''}
  <small class="prompt" aria-live="polite">${funds ? 'Choose support for the next 48 minutes.' : 'No credits left. Continue with existing staff.'}</small>
  <div class="cards">${keys
    .map((k) => {
@@ -749,10 +751,12 @@ const actions = {
     fn()
   },
   shuffle: () => route({ ...game, seed: Math.floor(Math.random() * 999999) + 1, rival: null }),
+  tutorial: () => tutorial(show, art),
+  learn: () => tutorial(show, art),
   help: () =>
     show(
       'How to play',
-      `<h3>1. Run the ER until 11 PM</h3><p>Make five decisions, each lasting 48 minutes. Aim to reduce waiting time, especially for high-priority patients. Your opponent is the same ER with no extra support.</p><h3>2. Spend seven credits</h3><p>One service costs a single credit each round. Others cost two. Save credits to handle later disruptions. Extra staff leave at the next decision.</p><h3>3. Read the room</h3><p>Gold blankets mark patients awaiting transfer. Red markers flag high-priority people waiting. Tap a patient to compare their timeline. Pause, rewind or jump to the next decision.</p><h3>4. Challenge a friend</h3><p>Each minute waiting costs 4, 2 or 1 point by priority. Unseen patients add 30 weighted minutes at close. Anyone who leaves unseen counts as waiting until 11 PM for scoring and adds 90 points. You earn the difference from the original shift. The daily scenario changes at midnight UTC. Replaying a decision or using a scored suggestion marks the result as practice. Only full runs save a personal best on this device. Challenges use the honor system.</p>${btn('continue', 'Got it', 'Got it', 'primary')}`,
+      `${btn('learn', 'Play tutorial', 'Play a practice round →', 'outline')}<h3>1. Run the ER until 11 PM</h3><p>Make five decisions, each lasting 48 minutes. Aim to reduce waiting time, especially for high-priority patients. Your opponent is the same ER with no extra support.</p><h3>2. Spend seven credits</h3><p>One service costs a single credit each round. Others cost two. Save credits to handle later disruptions. Extra staff leave at the next decision.</p><h3>3. Read the room</h3><p>Gold blankets mark patients awaiting transfer. Red markers flag high-priority people waiting. Tap a patient to compare their timeline. Pause, rewind or jump to the next decision.</p><h3>4. Challenge a friend</h3><p>Each minute waiting costs 4, 2 or 1 point by priority. Unseen patients add 30 weighted minutes at close. Anyone who leaves unseen counts as waiting until 11 PM for scoring and adds 90 points. You earn the difference from the original shift. The daily scenario changes at midnight UTC. Replaying a decision or using a scored suggestion marks the result as practice. Only full runs save a personal best on this device. Challenges use the honor system.</p>${btn('continue', 'Got it', 'Got it', 'primary')}`,
     ),
   about: () =>
     show(
@@ -853,5 +857,7 @@ function loop(now) {
   }
   requestAnimationFrame(loop)
 }
+const openTutorial = new URLSearchParams(location.search).has('tutorial')
 init()
+if (openTutorial) actions.tutorial()
 requestAnimationFrame(loop)

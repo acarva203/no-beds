@@ -1,0 +1,168 @@
+#tutorial {
+  font-size: 13px;
+  color: #175e54;
+  background: #e1f5ef;
+  border-radius: 8px;
+  padding: 6px 10px;
+  gap: 5px;
+  margin: 0 0 7px;
+}
+#tutorial svg {
+  height: 15px;
+  width: 15px;
+}
+#tutorial:hover {
+  background: #c5eee2;
+}
+.lesson-step,
+.lesson-map div,
+.lesson-score,
+.lesson-person,
+.lesson-options button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lesson-step,
+.lesson-map div {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.lesson-step {
+  color: #17685b;
+  font-weight: 800;
+  margin: 8px 0;
+}
+.lesson-step span {
+  color: #617187;
+}
+.lesson p {
+  line-height: 1.4;
+  margin: 12px 0;
+}
+.lesson-map,
+.lesson-score {
+  background: #192d47;
+  border-radius: 13px;
+  color: white;
+  overflow: hidden;
+}
+.lesson-map canvas {
+  width: 100%;
+  max-height: 174px;
+  object-fit: contain;
+  display: block;
+  image-rendering: pixelated;
+  background: #e0eef7;
+}
+.lesson-map div {
+  padding: 10px 14px;
+}
+.lesson-map b:last-child {
+  color: #ffcf80;
+}
+.lesson h3 {
+  margin: 12px 0 8px;
+}
+.lesson-options {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.lesson-options button {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 7px 10px;
+  text-align: left;
+}
+.lesson-options button:hover {
+  background: #fff4ee;
+  border-color: #ef6655;
+}
+.lesson-options img,
+.lesson-options svg {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  color: #af751b;
+}
+.lesson-options span {
+  flex: 1;
+}
+.lesson small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: #51647b;
+}
+.lesson-options b {
+  color: #885b0d;
+}
+.lesson .outline {
+  margin-top: 9px;
+}
+.lesson-score {
+  padding: 17px;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 14px;
+}
+.lesson-score strong {
+  color: #90eed3;
+  font-size: 32px;
+}
+.lesson-person {
+  padding: 12px;
+  background: #fff0de;
+  border-radius: 12px;
+}
+.lesson-person img {
+  width: 46px;
+  image-rendering: pixelated;
+}
+.lesson-person small {
+  margin-top: 4px;
+  color: #763e19;
+}
+.lesson table {
+  width: 100%;
+}
+.lesson th:last-child,
+.lesson td:last-child {
+  color: #126355;
+  background: #e4f7f1;
+  font-weight: 800;
+}
+@media (max-width: 420px) {
+  .lesson-map div {
+    font-size: 11px;
+    padding: 9px;
+    gap: 2px;
+  }
+  .lesson p {
+    font-size: 14px;
+  }
+  .lesson-options small {
+    font-size: 12px;
+  }
+  .lesson-options button {
+    padding: 6px;
+    gap: 6px;
+  }
+}
+.opening #tutorial {
+  margin: 1px 0 10px;
+  width: 100%;
+}
+.opening aside:has(.card[aria-pressed='true']) #tutorial,
+.opening aside:not(:has(.card[aria-pressed='true'])) .prompt {
+  display: none;
+}
+@media (max-width: 630px) {
+  .opening #tutorial {
+    margin: 0 0 6px;
+    padding: 4px 8px;
+  }
+}
