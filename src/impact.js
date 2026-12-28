@@ -31,7 +31,7 @@ export function impact(f, b) {
     ),
   }
 }
-export function guard(f, b, other) {
+export function guard(f, b, other, warned = new Set()) {
   const { missed, delayed, unseen, urgent, warning } = impact(f, b)
   const affected = [
     ...new Set(
@@ -41,13 +41,14 @@ export function guard(f, b, other) {
     ),
   ]
   const note = warning
-    ? 'Review the trade-offs'
+    ? 'Patient delays'
     : 'No added delays for assessed high-priority or urgent patients'
   const summary = affected
     .map((p) => {
+      warned.add(p.id)
       const q = b.patients[p.id - 1]
       const group = p.acuity === 'Critical' ? 'High priority' : p.acuity
-      return `<button data-person="${p.id}">${p.name} · ${group} · ${waitText(p)} vs ${waitText(q).toLowerCase()} →</button>`
+      return `<button data-person="${p.id}"><span>Timeline</span> ${p.name} · ${group} · ${waitText(p)} vs ${waitText(q).toLowerCase()}</button>`
     })
     .join('')
   return `<div class="guard ${warning ? 'warning' : ''}"><b>${note}</b>
@@ -79,11 +80,11 @@ export function whatIf(game, plan, f, p) {
   if (!changed.length)
     return '<div class="experiment">No affordable single change altered this patient’s assessment or departure result.</div>'
   const best = changed[0]
-  const label = diff(best) > 0 ? 'Could you improve their wait?' : 'Which choice helped?'
-  return `<section class="experiment"><b>${label}</b><p>In round ${best.i + 1}, choose “${choices[best.k][0]}” instead of “${choices[plan[best.i]][0]}”. With all other decisions unchanged:</p>
+  const label = diff(best) > 0 ? 'Shorter wait' : 'Which choice helped?'
+  return `<section class="experiment"><b>${label}</b><p>In round ${best.i + 1}, choose “${choices[best.k][0]}” instead of “${choices[plan[best.i]][0]}”. Keep the other decisions the same.</p>
  <strong>${waitText(p)} → ${waitText(v(best))}</strong>
  <small>${signed(total(f) - total(best.frame))} points · ${signed(high(best.frame) - high(f))} high priority waiting · ${signed(best.frame.left - f.left)} left unseen</small>
- <button class="outline" data-swap="${best.i}-${best.k}">Try this change →</button></section>`
+ <button class="outline" data-swap="${best.i}-${best.k}">Try this change</button></section>`
 }
 export function lab(shift) {
   const a = benchmark.shifts[shift],

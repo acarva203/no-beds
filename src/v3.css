@@ -84,13 +84,13 @@ dialog.report {
   padding: 9px 12px;
 }
 .experiment {
-  background: #eef1ff;
-  color: #293865;
+  background: #edf4f5;
+  color: var(--navy);
 }
 .experiment small,
 .experiment p {
   font-size: 14px;
-  color: #38426c;
+  color: var(--muted);
   margin: 8px 0;
 }
 .experiment .outline {

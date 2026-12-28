@@ -54,3 +54,12 @@ Use Boarding Crisis, seed 21. In the tutorial, choose Save credits, Add a doctor
 For the final exercise try rounds 2 and 5. The result must distinguish the faster assessment from the higher overall score. Select one wrong answer and verify that the completion button stays hidden. Correct both, then change the round and check that the answers reset. On a direct tutorial link, Escape, Skip and completion should all focus the first available decision. An in-progress game should retain the original shift, clock and credits.
 
 Run `node --test src/practice.test.js` to check that discharges, transfers and timing outcomes still support these teaching points after engine changes.
+
+## Timeline discovery and accessibility
+
+The [W3C seek slider example](https://www.w3.org/WAI/ARIA/apg/patterns/slider/examples/slider-seek/) informs the spoken time values. The [DWP timeline](https://design-system.dwp.gov.uk/components/timeline) informs the short, chronological history. Replay controls stay separate from the event list.
+
+- The game and step 3 of practice each expose a native slider named **Shift timeline**. Scope the tutorial locator to the open dialog. Arrow keys seek one minute, Home seeks the start and End seeks the current decision boundary. The comparison slider is named **Comparison timeline**. Read the clock from `aria-valuetext`.
+- Select **Patient timelines** under the map. The dialog lists buttons named “Open timeline for …”. In step 5 of practice, select **Open patient timeline for Mina Adams**.
+- Find the named region **Patient timeline for Mina Adams** or select `[data-timeline="patient"]`. Each named ordered list contains events with `data-event`, a signed `data-minute` relative to handoff, and a local 24-hour `time[datetime]`. The replay never shows future events.
+- Run `node --test src/timeline.test.js` for cursor and event ordering checks. Run `npm run browser` to check discovery by accessible role and name, including closing and reopening the tutorial history.

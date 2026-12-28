@@ -1,0 +1,597 @@
+/* Draw the shift board with the same inks as the ward. */
+:root {
+  --navy: #152f43;
+  --line: #c4d1d6;
+  --muted: #455e6b;
+  --red: #c63632;
+  --display: 'Jersey 10', monospace;
+  color: var(--navy);
+  background: #e8eff0;
+}
+header {
+  border-bottom: 2px solid var(--navy);
+}
+header .brand {
+  font: 400 40px/0.95 var(--display);
+  letter-spacing: 0;
+  gap: 7px;
+}
+header .brand img {
+  width: 31px;
+}
+header nav,
+.speeds {
+  border-radius: 0;
+  background: none;
+  padding: 0;
+}
+header nav button,
+header nav button[aria-pressed='true'] {
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 12px;
+}
+header nav button[aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--red);
+}
+header nav button:hover {
+  color: var(--red);
+}
+button.square,
+.primary,
+.outline,
+.speeds button,
+dialog button.square,
+.arrows .square {
+  border-radius: 3px;
+}
+.primary {
+  background: var(--red);
+  box-shadow: 0 3px #88231e;
+}
+.primary:hover {
+  background: #af2926;
+}
+button.primary:disabled,
+button.primary:disabled:hover {
+  background: #dae2e5;
+  color: #455e6b;
+  box-shadow: none;
+}
+.game,
+main aside {
+  border-radius: 3px;
+  box-shadow: none;
+}
+.game {
+  border: 0;
+  align-self: start;
+}
+main aside {
+  border: 0;
+}
+main {
+  align-items: stretch;
+}
+.metrics,
+.ticker {
+  background: var(--navy);
+  color: white;
+}
+.metrics {
+  min-height: 66px;
+}
+.metric {
+  justify-content: center;
+  padding: 0;
+}
+.metric > div {
+  display: flex;
+  align-items: center;
+  flex-direction: row-reverse;
+  gap: 9px;
+}
+.metric + .metric:after {
+  border-color: #496175;
+  height: 30px;
+}
+.metric b {
+  font: 400 39px/1 var(--display);
+  letter-spacing: 0;
+}
+.metric em {
+  font: 400 24px var(--display);
+  color: #b9ccd5;
+}
+.metric small {
+  color: #e1ebef;
+  font-weight: 550;
+  font-size: 14px;
+}
+#boarding {
+  color: #ffd084;
+}
+#treated {
+  color: #94ead0;
+}
+.zone {
+  background: var(--navy);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  letter-spacing: 0;
+  font: 400 clamp(16px, 1.5vw, 24px)/1 var(--display);
+  padding: 2px 9px;
+}
+#quickRoster {
+  white-space: nowrap;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 26px;
+}
+.track-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 750;
+  font-size: 14px;
+}
+.shift-track .track-heading {
+  padding: 10px 19px 0;
+}
+#seek-help {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  text-align: right;
+}
+.shift-track .controls {
+  padding: 4px 18px 10px;
+  min-height: 48px;
+}
+.speeds [aria-pressed='true'] {
+  background: var(--navy);
+  color: white;
+  box-shadow: none;
+}
+input[type='range'] {
+  border-radius: 0;
+}
+input[type='range']::-webkit-slider-thumb {
+  width: 13px;
+  height: 18px;
+  border-radius: 2px;
+  box-shadow: none;
+  border: 1px solid white;
+}
+aside .eyebrow {
+  color: var(--muted);
+  letter-spacing: 0;
+  text-transform: none;
+}
+aside h1 {
+  font: 400 clamp(39px, 3.7vw, 54px)/0.92 var(--display);
+  letter-spacing: 0;
+  margin: 5px 0 10px;
+}
+aside .resources {
+  gap: 0;
+  align-items: baseline;
+}
+aside .resources span {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  color: var(--navy);
+}
+aside .resources span + span:before {
+  content: '/';
+  margin: 0 7px;
+  color: #879da7;
+}
+.steps span,
+.lesson-track i {
+  border-radius: 0;
+  height: 4px;
+}
+.pick em {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+.wallet {
+  background: none;
+  padding: 3px 0;
+}
+.opening #tutorial {
+  width: auto;
+  align-self: start;
+  justify-content: start;
+  background: none;
+  padding: 0;
+  color: #12625a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin: 2px 0 10px;
+  min-height: 24px;
+}
+.opening #tutorial:hover {
+  color: var(--red);
+  background: none;
+}
+aside .cards,
+.choosing .cards,
+.lesson .lesson-options {
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.choosing .cards .card,
+.lesson .lesson-options button {
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.choosing .cards .card:hover,
+.lesson .lesson-options button:hover {
+  background: #ecf3f4;
+  color: var(--navy);
+}
+.choosing .cards .card[aria-pressed='true'],
+.lesson .lesson-options button[aria-pressed='true'] {
+  background: #d6f1eb;
+  color: #084c43;
+  box-shadow: inset 0 0 0 2px #187466;
+}
+.choosing .price {
+  font-family: var(--mono);
+}
+.choosing .card small {
+  color: #415969;
+  font-weight: 500;
+}
+dialog {
+  border-radius: 4px;
+  box-shadow: 0 8px 28px #142e4440;
+}
+dialog::backdrop {
+  backdrop-filter: none;
+  background: #102635a6;
+}
+#dialog-title {
+  font: 400 36px/0.95 var(--display);
+  letter-spacing: 0;
+}
+#dialog-title:focus {
+  outline: none;
+}
+dialog
+  :is(
+    .lesson-map,
+    .lesson-score,
+    .lesson-wallet,
+    .lesson-person,
+    .lesson-hint,
+    .lesson-answers button,
+    .lesson-beds button,
+    .guard,
+    .scoreboard,
+    .experiment,
+    .finding,
+    .case,
+    .tracked,
+    .practice,
+    .other-warning,
+    .share-wrap,
+    .labtabs button
+  ),
+aside :is(.activechoice, .runningpoints, .note, .compact-status) {
+  border-radius: 2px;
+}
+.lesson .lesson-hint,
+.lesson .lesson-flow {
+  border: 0;
+  border-block: 1px solid var(--line);
+  background: transparent;
+  padding: 10px 0;
+}
+.lesson .lesson-hint {
+  color: #145c54;
+}
+.lesson details {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.lesson summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.lesson .lesson-person {
+  background: #fff2db;
+  padding: 10px;
+}
+.lesson .lesson-person small {
+  margin-top: 3px;
+}
+#l-mina[aria-expanded='false'] small {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lesson .lesson-step {
+  color: var(--navy);
+}
+.lesson .lesson-track {
+  gap: 3px;
+}
+.report .scoreboard,
+.lesson .lesson-score {
+  background: var(--navy);
+  border-radius: 0;
+}
+.report .scoreboard strong,
+.lesson .lesson-score strong {
+  font: 400 42px/1 var(--display);
+  letter-spacing: 0;
+}
+.report .case,
+.report .tracked {
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  padding-inline: 0;
+  background: white;
+  color: var(--navy);
+}
+.report .case:hover,
+.report .tracked:hover {
+  background: #edf5f6;
+}
+.report .guard {
+  border-radius: 0;
+}
+.report .guard button {
+  text-decoration: none;
+}
+.report .guard button span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-right: 5px;
+  font-weight: 700;
+}
+.history h3 {
+  margin: 16px 0 8px;
+  font-size: 18px;
+}
+.history .paths {
+  gap: 0;
+  margin: 0 0 14px;
+  border-block: 1px solid var(--line);
+}
+.history .paths section {
+  padding: 10px 3px;
+  background: none;
+  border-radius: 0;
+}
+.history .paths section + section {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+.history h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.history ol {
+  margin: 8px 0 0;
+  list-style: none;
+  padding: 0 0 0 5px;
+}
+.history li {
+  position: relative;
+  padding: 0 3px 12px 14px;
+  font-size: 13px;
+  line-height: 1.28;
+}
+.history li:last-child {
+  padding-bottom: 0;
+}
+.history li:not(:last-child):before {
+  content: '';
+  position: absolute;
+  background: #9eb4bd;
+  width: 2px;
+  left: 0;
+  top: 6px;
+  bottom: -6px;
+}
+.history li:after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 4px;
+  background: var(--navy);
+  width: 8px;
+  height: 8px;
+}
+.history li[data-event='assessment']:after {
+  background: #147361;
+}
+.history li[data-event='waiting']:after,
+.history li[data-event='left']:after {
+  background: var(--red);
+}
+.history time {
+  margin: 0 0 2px;
+  color: #3a5663;
+}
+@media (max-width: 1150px) {
+  .metric > div {
+    flex-direction: column;
+    gap: 0;
+  }
+  .metric b {
+    font-size: 32px;
+  }
+  .metric small {
+    font-size: 12px;
+  }
+  .metrics {
+    min-height: 62px;
+  }
+}
+@media (max-width: 980px) {
+  header nav button,
+  header nav button[aria-pressed='true'] {
+    padding-inline: 7px;
+  }
+  .game {
+    align-self: stretch;
+  }
+  .shift-track .controls {
+    gap: 8px;
+  }
+}
+@media (max-width: 630px) {
+  header .brand {
+    font-size: 33px;
+  }
+  header nav button,
+  header nav button[aria-pressed='true'] {
+    padding: 6px 1px;
+    white-space: nowrap;
+  }
+  .metrics {
+    min-height: 54px;
+  }
+  .metric small {
+    font-size: 11px;
+  }
+  .metric b {
+    font-size: 28px;
+  }
+  .metric em {
+    font-size: 18px;
+  }
+  .zone {
+    font: 700 clamp(8px, 2.1vw, 11px)/1.2 'DM Sans Variable';
+    padding: 1px 3px;
+  }
+  .ticker {
+    padding-block: 3px;
+  }
+  .ticker > svg {
+    display: none;
+  }
+  .shift-track .track-heading {
+    padding: 7px 10px 0;
+    font-size: 12px;
+  }
+  #seek-help {
+    font-size: 11px;
+  }
+  .opening .shift-track .track-heading {
+    padding-bottom: 7px;
+  }
+  .shift-track .controls {
+    padding: 3px 9px 7px;
+    min-height: 43px;
+  }
+  .shift-track .speeds button {
+    width: 29px;
+  }
+  .shift-track #clock {
+    font-size: 12px;
+  }
+  .choosing aside h1 {
+    font-size: 32px;
+    margin: 0 0 5px;
+  }
+  .choosing .cards .card:nth-child(odd) {
+    border-right: 1px solid var(--line);
+  }
+  .opening #tutorial {
+    margin: 0 0 4px;
+  }
+  #dialog-title {
+    font-size: 30px;
+  }
+  .history .paths section + section {
+    padding-left: 9px;
+  }
+  .history li {
+    font-size: 12px;
+    padding-left: 11px;
+  }
+  .history time {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  .metric small {
+    font-size: 10px;
+  }
+  .shift-track .track-heading {
+    gap: 5px;
+  }
+  #seek-help {
+    font-size: 10px;
+  }
+  .shift-track .controls {
+    gap: 5px;
+  }
+}
+.shift-track .track-heading label {
+  white-space: nowrap;
+}
+.controls input[type='range'],
+.lesson input[type='range'] {
+  height: 32px;
+  background-size: 100% 6px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+@media (max-width: 630px) {
+  .opening .shift-track {
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 10px;
+  }
+  .opening .shift-track .track-heading {
+    padding: 0;
+  }
+  .opening .shift-track .controls {
+    display: flex;
+    min-height: 32px;
+    padding: 0;
+    flex: 1;
+  }
+  .opening .shift-track :is(#seek-help, #pause, #clock, .speeds) {
+    display: none;
+  }
+  .opening .shift-track .end {
+    display: block;
+    font-size: 11px;
+  }
+  .opening aside .resources span + span:before {
+    margin: 0 4px;
+  }
+  .opening aside .resources {
+    font-size: 11px;
+  }
+}
+.lesson .track-heading {
+  margin: 10px 0 4px;
+}
+#l-mina[aria-expanded='true'] small:after {
+  content: 'Close timeline';
+  display: block;
+  text-decoration: underline;
+  margin-top: 4px;
+}
+@media (min-width: 981px) and (min-height: 821px) {
+  main,
+  footer {
+    max-width: min(1450px, max(980px, calc((100vh - 320px) * 1.5 + min(29vw, 436px) + 24px)));
+  }
+}

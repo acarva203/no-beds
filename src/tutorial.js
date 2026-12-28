@@ -1,3 +1,4 @@
+import { patientTimeline, time } from './timeline.js'
 import { practice } from './practice.js'
 import { choices, cost, keys, waitText } from './game.js'
 import { hospital, portrait } from './art.js'
@@ -12,7 +13,7 @@ export function tutorial(show, art, { label, note }) {
   const on = (s, fn) => {
     get(s).onclick = fn
   }
-  const next = (text, id = 'lesson-next') => `<button class="primary" id="${id}">${text} →</button>`
+  const next = (text, id = 'lesson-next') => `<button class="primary" id="${id}">${text}</button>`
   function lesson(step, title, body, back) {
     show(
       title,
@@ -96,14 +97,14 @@ export function tutorial(show, art, { label, note }) {
     const run = first(k)
     lesson(
       3,
-      'Watch the line',
+      'Replay the shift',
       `
- <p><b>${choices[k][0]}</b> · Watch how many people get seen. New arrivals can keep the line long.</p>
+ <p><b>${choices[k][0]}</b> · Watch the waiting room, then rewind the shift timeline to see what changed.</p>
  <div class="lesson-map"><canvas width="600" height="400" aria-label="Practice emergency room"></canvas>
  <div><b id="l-time"></b><b id="l-wait"></b><b id="l-seen"></b></div></div>
- <input class="lesson-slider" type="range" aria-label="Minutes into practice" min="0" max="48" value="0">
+ <label class="track-heading" for="practice-time">Shift timeline</label><input class="lesson-slider" id="practice-time" data-timeline="shift" type="range" aria-describedby="practice-seek" min="0" max="48" value="0">
  <div class="lesson-controls"><button class="outline" id="l-pause">Pause</button>${next('Next decision')}</div>
- <small>Drag the clock to rewind. Next decision jumps to the end of the round.</small>`,
+ <small id="practice-seek">Drag the timeline or use the arrow keys to replay a minute. Next decision skips to 7:48 PM.</small>`,
       () => choose(k),
     )
     const canvas = get('canvas'),
@@ -116,7 +117,9 @@ export function tutorial(show, art, { label, note }) {
       const f = run[t]
       slider.value = t
       ward.draw(f, t * 100, false, k, t)
-      get('#l-time').textContent = '7:' + String(t).padStart(2, '0') + ' PM'
+      get('#l-time').textContent = time(t)
+      slider.setAttribute('aria-valuetext', time(t))
+      slider.style.setProperty('--progress', (t / 48) * 100 + '%')
       get('#l-wait').textContent = f.waiting + ' waiting'
       get('#l-seen').textContent = f.treated + ' seen'
     }
@@ -206,17 +209,28 @@ export function tutorial(show, art, { label, note }) {
     <p>${k === 'beds' ? 'We kept your first move.' : 'Now follow the other plan.'} Free beds in round 1, then save credits in rounds 2–5.</p>
     <div class="lesson-score"><strong>+${one.score} pts</strong><span>${one.seen} seen vs ${original[240].treated} in the original ER</span></div>
     <p>A positive score means lower weighted waiting penalties overall. Each minute costs 4 points for high priority, 2 for urgent and 1 for stable.</p>
-    <p>Anyone unseen at closing adds 30 extra minutes at their priority rate. People who leave unseen still count as waiting until closing and add another 90 penalty points.</p>
-    <button class="lesson-person" id="l-mina"><img src="${portrait(mina.id)}" alt=""><span><b>${mina.name} · High priority</b><small>Tap to compare the wait →</small></span></button>
-    <div class="lesson-action" aria-live="polite"></div>`,
+    <details><summary>How do unseen patients affect the score?</summary><p>Anyone unseen at closing adds 30 extra minutes at their priority rate. People who leave unseen still count as waiting until closing and add another 90 penalty points.</p></details>
+    <button class="lesson-person" id="l-mina" aria-label="Open patient timeline for ${mina.name}" aria-controls="practice-events" aria-expanded="false"><img src="${portrait(mina.id)}" alt=""><span><b>${mina.name} · High priority</b><small>Open patient timeline</small></span></button>
+    <div id="practice-events" class="lesson-action" aria-live="polite"></div>`,
       () => compare(k),
     )
     on('#l-mina', () => {
+      if (get('#l-mina').getAttribute('aria-expanded') === 'true') {
+        get('#l-mina').setAttribute('aria-expanded', 'false')
+        get('#l-mina').setAttribute('aria-label', 'Open patient timeline for ' + mina.name)
+        get('#l-mina small').textContent = 'Open patient timeline'
+        get('.lesson-action').replaceChildren()
+        return
+      }
+      get('#l-mina').setAttribute('aria-expanded', 'true')
+      get('#l-mina').setAttribute('aria-label', 'Close patient timeline for ' + mina.name)
       get('#l-mina small').innerHTML =
         `Free beds · ${waitText(one.patient)}<br>Original · ${waitText(mina)}`
       get('.lesson-action').innerHTML =
-        `<p>The score went up, but ${name} never saw a doctor before closing. Could changing the timing help?</p>` +
+        patientTimeline(first('beds'), original, mina, 240, 'Original', 'Free beds') +
+        `<p>The score went up, but ${name} was still waiting at closing. During a shift, tap a person on the map or open <b>Patient timelines</b>.</p>` +
         next('Try different timing')
+      get('.history').scrollIntoView({ block: 'nearest' })
       on('#lesson-next', () => experiment(k))
     })
   }
@@ -285,7 +299,7 @@ export function tutorial(show, art, { label, note }) {
             }
             hint.innerHTML = `<b>You got it.</b> Round ${i} helped ${name} get seen ${mina.wait - alt.patient.wait} minutes sooner than in the original ER. Round ${higher} scored higher across the whole ER.`
             get('.lesson-finish').innerHTML =
-              `${note ? '<small>' + note + '</small>' : ''}<button id="l-done" class="primary">${label} →</button>`
+              `${note ? '<small>' + note + '</small>' : ''}<button id="l-done" class="primary">${label}</button>`
             get('#continue').style.display = 'none'
             on('#l-done', () => document.querySelector('dialog').close())
             get('#l-done').scrollIntoView({ block: 'nearest', behavior: 'instant' })

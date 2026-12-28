@@ -147,31 +147,6 @@ aside {
   left: 0;
   border-left: 1px solid var(--line);
 }
-.bubble {
-  background: #fff1dd;
-  color: #cb7015;
-  border-radius: 13px;
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-}
-.bubble svg {
-  width: 23px;
-  height: 23px;
-}
-.metric:nth-child(2) .bubble {
-  background: #e8f2ff;
-  color: #337ddd;
-}
-.metric:nth-child(3) .bubble {
-  background: #f1ecff;
-  color: #8659d9;
-}
-.metric:nth-child(4) .bubble {
-  background: #dbf7ed;
-  color: #12886b;
-}
 small {
   display: block;
   font-size: 14px;
@@ -471,10 +446,6 @@ footer > div {
 footer svg {
   width: 17px;
 }
-#roster {
-  padding-left: 21px;
-  border-left: 1px solid #ced8e0;
-}
 .selected {
   font-weight: bold;
   margin: 6px 0 22px;
@@ -643,13 +614,6 @@ dialog a {
     padding-left: 2%;
     gap: 7px;
   }
-  .bubble {
-    width: 35px;
-    height: 35px;
-  }
-  .bubble svg {
-    width: 19px;
-  }
   .metric small {
     font-size: 12px;
   }
@@ -748,7 +712,6 @@ dialog a {
   }
   .tag,
   .end,
-  .bubble,
   #help span {
     display: none;
   }
@@ -849,10 +812,6 @@ dialog a {
   footer .spacer {
     display: none;
   }
-  #roster {
-    padding: 0;
-    border: 0;
-  }
   dialog {
     padding: 16px;
   }
@@ -873,14 +832,6 @@ dialog a {
     font-size: 12px;
     gap: 4px;
   }
-}
-.metric:first-child .bubble {
-  background: #f1ecff;
-  color: #8659d9;
-}
-.metric:nth-child(3) .bubble {
-  background: #fff1dd;
-  color: #b86710;
 }
 @media (max-width: 630px) {
   #pause[data-ready='true'] {
