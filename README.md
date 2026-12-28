@@ -4,7 +4,7 @@ Run an emergency department from 7 PM to 11 PM. Make five decisions with seven c
 
 ![Friday night in the No Beds emergency department](docs/game.png)
 
-[Play the interactive tutorial](https://no-beds-acarva203.vercel.app/?tutorial=1). Try a decision in a crowded ER, check the queue after 48 minutes and follow Mina through closing. Open **How to play** to practice again without changing your shift.
+[Play the interactive tutorial](https://no-beds-acarva203.vercel.app/?tutorial=1). Tap a gold blanket, budget seven credits, and try the clock controls. Compare your first round with the original ER, check Mina’s wait and see if you can get her seen in under 18 minutes by changing when you free beds. Open **How to play** to practice again without changing your shift.
 
 ## Try a challenge
 
