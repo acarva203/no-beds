@@ -1,5 +1,5 @@
 // Public-API audit. No internal scheduler or score helpers are reused.
-import { campaign } from "./src/sim.js";
+import { campaign, outcome } from "./src/sim.js";
 import { deepStrictEqual } from "node:assert/strict";
 
 const actions = ["doctor", "nurses", "beds"];
@@ -178,6 +178,15 @@ for (let shift = 0; shift < 3; shift++) {
   ]) {
     const run = (plan) => campaign(shift, plan, seed, config);
     const baseline = run(hold);
+    if (config.doctors) {
+      deepStrictEqual(
+        baseline[0],
+        campaign(shift, hold, seed)[0],
+        "incoming sandbox settings changed pre-shift handoff",
+      );
+      for (const k of ["doctors", "nurses", "cadence"])
+        deepStrictEqual(baseline[1].capacity[k], config[k], "incoming capacity mismatch");
+    }
     const roster = new Map(baseline.at(-1).patients.map((p) => [p.id, p]));
     deepStrictEqual(run([]), baseline, "empty plan should hold");
     for (const first of actions)
@@ -185,7 +194,9 @@ for (let shift = 0; shift < 3; shift++) {
         for (const third of actions) {
           const plan = [first, second, third, "hold", "hold"];
           tag = JSON.stringify({ shift, seed, config, plan });
-          audit(run(plan), roster, baseline, plan);
+          const frames = run(plan);
+          audit(frames, roster, baseline, plan);
+          deepStrictEqual(outcome(shift,plan,seed,config),frames.at(-1),tag+" accelerated frame mismatch");
         }
     for (let i = 0; i < 3; i++) {
       const plan = [

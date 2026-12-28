@@ -1,0 +1,17 @@
+{
+  "shift": 2,
+  "config": {
+    "doctors": 3,
+    "nurses": 8,
+    "cadence": 10,
+    "gap": 8
+  },
+  "target": 47.343,
+  "fit": 47.346,
+  "holdout": 46.824,
+  "all": 40.493,
+  "fast": 11884,
+  "seen": 25380,
+  "waiting": 3008,
+  "left": 960
+}

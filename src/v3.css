@@ -1,0 +1,391 @@
+.resources {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.resources span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #eef3f7;
+  color: #334b61;
+}
+dialog.report {
+  width: 910px;
+  max-width: 95vw;
+  padding: 22px 26px;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+}
+.report-side {
+  min-width: 0;
+}
+.report-side h3,
+.lab h3 {
+  font: 800 20px 'Manrope Variable';
+  letter-spacing: -0.7px;
+}
+.report-side p,
+.detail,
+.footnote {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.footnote {
+  display: block;
+  color: #586777;
+  margin: 9px 0;
+}
+.report-side .outline,
+.report #undo {
+  margin-top: 10px;
+}
+.report .scoreboard {
+  border-radius: 13px 13px 0 0;
+  min-height: 85px;
+}
+.guard,
+.experiment,
+.finding {
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #e4f7f1;
+  color: #175e54;
+  font-size: 15px;
+}
+.guard {
+  border-radius: 0 0 13px 13px;
+}
+.guard.warning {
+  background: #fff1df;
+  color: #8c400f;
+}
+.guard small,
+.duel {
+  color: inherit;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.guard button {
+  margin-top: 7px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.case img {
+  image-rendering: pixelated;
+}
+.case div {
+  flex: 1;
+}
+.case {
+  gap: 9px;
+  padding: 9px 12px;
+}
+.experiment {
+  background: #eef1ff;
+  color: #293865;
+}
+.experiment small,
+.experiment p {
+  font-size: 14px;
+  color: #38426c;
+  margin: 8px 0;
+}
+.experiment .outline {
+  background: #fff;
+}
+.share-wrap {
+  display: grid;
+  grid-template-columns: 130px auto;
+  gap: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  align-items: center;
+}
+.share-wrap img {
+  width: 100%;
+  border-radius: 9px;
+  display: block;
+}
+.share-wrap p {
+  margin: 0 0 8px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.share-wrap > div {
+  min-width: 0;
+}
+.share-wrap input {
+  border: 1px solid #c7d2df;
+  border-radius: 7px;
+  font: 12px var(--mono);
+}
+.share-tools {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+.share-tools a,
+.share-tools button {
+  padding: 8px 12px;
+  background: #edf2f7;
+  color: #243d57;
+  border-radius: 8px;
+  font-size: 13px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.share-tools button:first-child {
+  background: var(--navy);
+  color: white;
+}
+.swaplist > div,
+.swaplist > button {
+  gap: 0;
+  display: grid;
+  grid-template-columns: 2.3fr 1fr 0.8fr 0.7fr;
+  align-items: center;
+  text-align: right;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  min-height: 42px;
+  padding: 7px 5px;
+}
+.swaplist > div:nth-child(2) {
+  background: #edf5ff;
+}
+.swaplist > button:hover {
+  background: #fff2ed;
+}
+.swaplist > * > :first-child {
+  text-align: left;
+}
+.labtabs {
+  display: flex;
+  gap: 5px;
+  margin: 18px 0 12px;
+}
+.labtabs button {
+  flex: 1;
+  background: #f1f5f8;
+  padding: 10px 5px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.labtabs button[aria-pressed='true'] {
+  background: var(--navy);
+  color: white;
+}
+.finding {
+  font-size: 16px;
+  font-weight: 700;
+}
+.finding strong {
+  display: block;
+  font: 800 33px 'Manrope Variable';
+}
+.finding small {
+  margin-top: 3px;
+  color: #24665f;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 65px 1fr 25px;
+  align-items: center;
+  font-size: 14px;
+  gap: 12px;
+  margin: 8px 0;
+}
+.bar > div {
+  height: 10px;
+  background: #ecf0f5;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar i {
+  height: 100%;
+  display: block;
+  background: #2b9c92;
+}
+.lab table {
+  margin-top: 18px;
+}
+.lab p,
+.reference p {
+  font-size: 14px;
+}
+.lab a,
+.reference a {
+  color: #24568c;
+  font-size: 14px;
+}
+.reference {
+  margin-top: 20px;
+}
+.reference summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 1050px) {
+  nav button {
+    padding: 7px 10px;
+  }
+}
+@media (max-width: 830px) {
+  .report-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  dialog.report {
+    max-width: min(520px, 95vw);
+    padding: 16px;
+  }
+  nav button span {
+    display: none;
+  }
+}
+@media (max-width: 630px) {
+  .resources span {
+    padding: 3px 5px;
+  }
+  .resources {
+    gap: 4px;
+  }
+  .guard {
+    font-size: 14px;
+  }
+  .guard small {
+    font-size: 12px;
+  }
+  .share-wrap {
+    grid-template-columns: 85px auto;
+    padding: 10px;
+    gap: 10px;
+  }
+  .share-tools {
+    gap: 4px;
+  }
+  .share-tools a,
+  .share-tools button {
+    padding: 9px 7px;
+    font-size: 12px;
+  }
+  .share-wrap p,
+  .share-wrap small {
+    font-size: 12px;
+  }
+  .share-wrap img {
+    align-self: start;
+  }
+  nav button {
+    font-size: 12px;
+    gap: 3px;
+    padding: 6px 4px;
+  }
+  nav button svg {
+    width: 13px;
+  }
+  .labtabs button {
+    font-size: 12px;
+  }
+  .lab td,
+  .lab th {
+    font-size: 12px;
+  }
+  .case b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  nav button svg {
+    display: none;
+  }
+  .share-wrap {
+    grid-template-columns: 1fr;
+  }
+  .share-wrap img {
+    max-width: 135px;
+    margin: auto;
+  }
+  .report .actions button {
+    flex: 1 1 70px;
+    font-size: 12px;
+  }
+}
+.guard button {
+  display: block;
+  text-align: left;
+  line-height: 1.45;
+}
+.practice {
+  padding: 9px;
+  color: #665193;
+  font-weight: 700;
+  border-radius: 8px;
+  background: #f3eefd;
+  margin: 8px 0;
+}
+.fixed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  font-weight: 700;
+}
+.fixed input {
+  width: 18px;
+  height: 18px;
+  accent-color: #155f59;
+}
+.fixed-note {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.other-warning,
+.tracked {
+  width: 100%;
+  padding: 10px 12px;
+  margin-top: 6px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 14px;
+}
+.other-warning {
+  background: #fff1df;
+  color: #8c400f;
+}
+.tracked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #edf4fc;
+  color: #213f61;
+}
+.tracked span {
+  flex: 1;
+}
+.tracked small {
+  margin-top: 4px;
+  color: inherit;
+}
+.tracked img {
+  image-rendering: pixelated;
+}
+.swaplist.tracking > * {
+  grid-template-columns: minmax(0, 1fr) 55px 47px 35px 62px;
+}
+.wait-cell {
+  color: #175e54;
+}
+@media (max-width: 430px) {
+  .swaplist.tracking > * {
+    grid-template-columns: minmax(0, 1fr) 45px 39px 27px 53px;
+    font-size: 12px;
+    padding-inline: 0;
+  }
+}

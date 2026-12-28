@@ -427,3 +427,11 @@ export function hospital(canvas) {
     },
   }
 }
+export function portrait(id) {
+  const face = document.createElement('canvas')
+  face.width = 22
+  face.height = 28
+  c = face.getContext('2d')
+  person(11, 28, id)
+  return face.toDataURL()
+}

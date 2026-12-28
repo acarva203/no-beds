@@ -1,0 +1,193 @@
+{
+  "seeds": 24,
+  "heldOutSeeds": 200,
+  "plans": 54144,
+  "shifts": [
+    {
+      "plans": 18048,
+      "baseline": {
+        "score": 9945.5,
+        "high": 0.17,
+        "left": 9.04
+      },
+      "beds": {
+        "score": 9606.33,
+        "high": 0.25,
+        "left": 8.96
+      },
+      "adaptive": {
+        "score": 8325.04,
+        "high": 0.17,
+        "left": 8.46
+      },
+      "optimal": {
+        "score": 7897.96,
+        "high": 0.08,
+        "left": 8.21
+      },
+      "openings": {
+        "doctor": 13,
+        "nurses": 3,
+        "beds": 8,
+        "hold": 0,
+        "tied": 0
+      },
+      "spread": 2051.96,
+      "wins": 24,
+      "ties": 0,
+      "losses": 0,
+      "heldOut": {
+        "wins": 197,
+        "ties": 1,
+        "losses": 2,
+        "beds": {
+          "points": 387.67,
+          "high": 0.28,
+          "left": 9.15
+        },
+        "adaptive": {
+          "points": 1775.88,
+          "high": 0.28,
+          "left": 8.24
+        },
+        "fixed": {
+          "wins": 136,
+          "ties": 22,
+          "losses": 42,
+          "points": 1358.05,
+          "high": 0.28,
+          "left": 8.54,
+          "plans": [
+            "BDDD–",
+            "BDDD–",
+            "DNDDN"
+          ]
+        }
+      }
+    },
+    {
+      "plans": 18048,
+      "baseline": {
+        "score": 7857.67,
+        "high": 0.25,
+        "left": 7.29
+      },
+      "beds": {
+        "score": 5932.42,
+        "high": 0.08,
+        "left": 6.46
+      },
+      "adaptive": {
+        "score": 5296.88,
+        "high": 0.13,
+        "left": 5.33
+      },
+      "optimal": {
+        "score": 4946.92,
+        "high": 0.08,
+        "left": 4.88
+      },
+      "openings": {
+        "doctor": 1,
+        "nurses": 3,
+        "beds": 20,
+        "hold": 0,
+        "tied": 0
+      },
+      "spread": 2922.92,
+      "wins": 17,
+      "ties": 2,
+      "losses": 5,
+      "heldOut": {
+        "wins": 154,
+        "ties": 11,
+        "losses": 35,
+        "beds": {
+          "points": 1701.76,
+          "high": 0.13,
+          "left": 5.68
+        },
+        "adaptive": {
+          "points": 2330.63,
+          "high": 0.14,
+          "left": 4.83
+        },
+        "fixed": {
+          "wins": 157,
+          "ties": 2,
+          "losses": 41,
+          "points": 1848,
+          "high": 0.13,
+          "left": 5.46,
+          "plans": [
+            "BBDDB",
+            "BBBD–",
+            "BNBDN"
+          ]
+        }
+      }
+    },
+    {
+      "plans": 18048,
+      "baseline": {
+        "score": 7625.75,
+        "high": 0.04,
+        "left": 7.46
+      },
+      "beds": {
+        "score": 7225.96,
+        "high": 0.04,
+        "left": 6.83
+      },
+      "adaptive": {
+        "score": 5733.54,
+        "high": 0.08,
+        "left": 5.08
+      },
+      "optimal": {
+        "score": 5432.17,
+        "high": 0.08,
+        "left": 4.67
+      },
+      "openings": {
+        "doctor": 4,
+        "nurses": 13,
+        "beds": 7,
+        "hold": 0,
+        "tied": 0
+      },
+      "spread": 2233.42,
+      "wins": 23,
+      "ties": 0,
+      "losses": 1,
+      "heldOut": {
+        "wins": 196,
+        "ties": 0,
+        "losses": 4,
+        "beds": {
+          "points": 272.69,
+          "high": 0.15,
+          "left": 7.45
+        },
+        "adaptive": {
+          "points": 2015.22,
+          "high": 0.14,
+          "left": 5.42
+        },
+        "fixed": {
+          "wins": 131,
+          "ties": 42,
+          "losses": 27,
+          "points": 1647.59,
+          "high": 0.15,
+          "left": 5.87,
+          "plans": [
+            "BNN–N",
+            "BNNN–",
+            "NNNN–"
+          ]
+        }
+      }
+    }
+  ]
+}

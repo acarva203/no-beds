@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { simulate, resources, campaign, rounds } from './sim.js'
+import { simulate, resources, campaign, rounds, outcome } from './sim.js'
 
 test('reject invalid choice and unknown shift', () => {
   assert.throws(() => simulate(3), RangeError)
@@ -112,10 +112,12 @@ test('campaign conditions vary, respect sandbox starts, and fit in the event pan
     for (const key of ['doctors', 'nurses', 'cadence']) {
       assert.ok(new Set(sets.map((x) => x[0][key])).size > 1)
     }
-    assert.ok(new Set(sets.map((x) => x[1].title)).size === (s === 1 ? 5 : 4))
+    assert.ok(new Set(sets.map((x) => x[1].title)).size === [5, 6, 4][s])
     for (const stages of sets) {
       assert.equal(stages.length, 5)
-      assert.ok(stages.some((x) => x.doctors < stages[0].doctors))
+      assert.ok(
+        stages.some((x) => x.doctors === (stages[0].doctors === 1 ? 2 : stages[0].doctors - 1)),
+      )
       assert.ok(stages.some((x) => x.nurses < stages[0].nurses))
       if (stages[1].title === 'Inpatient ward opens') {
         assert.equal(s, 1)
@@ -148,7 +150,10 @@ test('every decision preserves the past and the complete patient stream', () => 
       assert.deepEqual(full.slice(0, 48 * i + 1), partial.slice(0, 48 * i + 1))
       assert.deepEqual(cohort(full), cohort(partial))
     }
-    assert.equal(full[1].patients.filter((p) => p.status === 'Admitted').length, 2)
+    assert.equal(
+      full[1].patients.filter((p) => p.status === 'Admitted').length,
+      Math.min(2, full[0].boarding),
+    )
     assert.notEqual(full[0].capacity, full[1].capacity)
     assert.notEqual(full[0].reasons, full[1].reasons)
   }
@@ -199,4 +204,106 @@ test('relief ward opens four inpatient places after the first handoff', () => {
   const admitted = (t) => frames[t].patients.filter((p) => p.status === 'Admitted').length
   assert.equal(admitted(48), 0)
   assert.equal(admitted(49), 4)
+})
+
+test('fast outcomes equal full replays on varied openings, sandbox and legacy', () => {
+  for (let index = 0; index < 3; index++) {
+    for (let seed = 1; seed <= 18; seed++) {
+      const plan = ['doctor', 'nurses', 'beds', 'hold', 'doctor'].slice(seed % 5)
+      const cfg = [{}, { legacy: true }, { doctors: 5, nurses: 3, cadence: 10, gap: 4 }][seed % 3]
+      assert.deepEqual(outcome(index, plan, seed, cfg), campaign(index, plan, seed, cfg).at(-1))
+    }
+  }
+})
+
+test('handoffs vary without starting new treatment at minute zero or redrawing arrivals', () => {
+  for (let index = 0; index < 3; index++) {
+    const counts = new Set()
+    const cohort = (f) => f.patients.map((p) => [p.id, p.name, p.arrival, p.acuity])
+    for (let seed = 0; seed < 24; seed++) {
+      const frames = campaign(index, [], seed)
+      const f = frames[0]
+      assert.equal(f.treated, 0)
+      assert.ok(f.waiting > 0 && f.reasons.length > 0)
+      assert.ok(f.occupied === 12 || f.capacity.busyDoctors === f.capacity.doctors)
+      counts.add(f.occupied)
+      assert.deepEqual(
+        cohort(frames.at(-1)),
+        cohort(outcome(index, [], seed, { doctors: 5, nurses: 8, cadence: 10 })),
+      )
+    }
+    assert.equal(counts.size, 5)
+  }
+})
+
+test('both tutorial seeds match V2 replays in all scenarios', () => {
+  for (const seed of [21, 42])
+    for (let index = 0; index < 3; index++) {
+      const plan = ['doctor', 'beds', 'hold', 'nurses', 'hold']
+      assert.deepEqual(campaign(index, plan, seed), campaign(index, plan, seed, { legacy: true }))
+    }
+})
+
+test('sandbox staffing and transfer overrides preserve every handoff history and future arrival', () => {
+  const roster = (frames) => frames.at(-1).patients.map((p) => [p.id, p.name, p.acuity, p.arrival])
+  for (let i = 0; i < 3; i++)
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 21, 42]) {
+      const original = campaign(i, [], seed)
+      for (const config of [
+        { doctors: 1 },
+        { doctors: 5 },
+        { nurses: 3 },
+        { cadence: 10 },
+        { doctors: 5, nurses: 8, cadence: 75 },
+      ]) {
+        const frames = campaign(i, [], seed, config)
+        assert.deepEqual(frames[0].patients, original[0].patients)
+        assert.deepEqual(roster(frames), roster(original))
+        assert.equal(frames[0].treated, 0)
+        if (seed !== 21 && seed !== 42) assert.deepEqual(frames[0], original[0])
+        for (const [key, value] of Object.entries(config)) {
+          assert.equal(frames[1].capacity[key], value)
+          assert.equal(rounds(i, seed, config)[0][key], value)
+        }
+      }
+    }
+})
+
+test('fixed sandbox events keep staffing effects constant for every starting team and round', () => {
+  for (let i = 0; i < 3; i++)
+    for (let seed = 1; seed <= 48; seed++) {
+      const low = rounds(i, seed, { fixed: true, doctors: 1, nurses: 3 })
+      assert.equal(low.filter((x) => x.doctors === 2).length, 1)
+      assert.equal(low.filter((x) => x.nurses === 2).length, 1)
+      const normal = rounds(i, seed, { doctors: 1, nurses: 3 })
+      for (let doctors = 1; doctors <= 5; doctors++)
+        for (let nurses = 3; nurses <= 8; nurses++) {
+          const stages = rounds(i, seed, { fixed: true, doctors, nurses })
+          stages.forEach((x, k) => {
+            assert.equal(x.title, low[k].title)
+            assert.equal(x.title, normal[k].title)
+            assert.equal(x.doctors, low[k].doctors + doctors - 1)
+            assert.equal(x.nurses, low[k].nurses + nurses - 3)
+            assert.equal(x.gap, normal[k].gap)
+            assert.equal(x.cadence, normal[k].cadence)
+            assert.equal(x.openings, normal[k].openings)
+            assert.ok(x.doctors >= 1 && x.nurses >= 2)
+          })
+        }
+    }
+})
+
+test('fixed staffing differences persist in active frames under identical decisions', () => {
+  const plan = ['doctor', 'nurses', 'hold', 'beds', 'doctor']
+  for (let i = 0; i < 3; i++) {
+    const low = campaign(i, plan, 16, { fixed: true, doctors: 1, nurses: 3 })
+    const cfg = { fixed: true, doctors: 2, nurses: 4 }
+    const high = campaign(i, plan, 16, cfg)
+    assert.deepEqual(low[0], high[0])
+    for (let t = 1; t <= 240; t++) {
+      assert.equal(high[t].capacity.doctors, low[t].capacity.doctors + 1)
+      assert.equal(high[t].capacity.nurses, low[t].capacity.nurses + 1)
+    }
+    assert.deepEqual(high.at(-1), outcome(i, plan, 16, cfg))
+  }
 })

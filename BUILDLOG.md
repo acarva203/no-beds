@@ -95,3 +95,39 @@ export npm_config_cache=/tmp/npm-cache
 Built five 48-minute rounds, a seven-credit budget, deterministic daily and configurable sandbox scenarios, patient timelines, round retries and friend comparisons. Added dusk lighting, high-priority markers and a compact mobile decision panel. Revisited the three persona critiques. The first Boarding Crisis balance check favored transfers on every seed. Adding occasional ward openings changed that result. See EVAL.md for counts and engine.md for assumptions.
 
 Run npm ci, npm run check, npm run offline and node verify-offline.mjs. For production browser checks serve dist on port 4173 with npx vite preview and use BASE_URL=http://127.0.0.1:4173/ node test-browser.mjs in another terminal. The production browser run passed desktop and both touch-emulated sizes. The local offline copy uses the production URL for online challenges.
+
+## V3
+
+Started from V2 commit `ec7349d`. Varied the opening handoff and kept patient histories and arrivals fixed across staffing comparisons. Added accelerated outcomes for strategy search, a reference preset, patient trade-offs, practice with undo, and compact challenges with QR sharing. Preserved the original tutorial replays. Added safeguards for unresolved priority cases and kept assisted practice separate from personal bests.
+
+### Review history
+
+Three simulated reviewers scored four successive iterations out of ten. The scores capture their judgments only. The first isolated student retest timed out. Its rerun passed.
+
+| Round | Hiring manager | Clinician | Student |
+| --- | ---: | ---: | ---: |
+| 1 | 8.5 | 8.5 | 8 |
+| 2 | 9 | 9 | 9 |
+| 3 | 9.3 | 9.2 | 9.3 |
+| 4, after fixes | 9.5 | 9.5 | 9.5 |
+
+### Reproduce V3
+
+Use the V3 lockfile. The calibration command regenerates `src/reference.json`. The benchmark command checks the committed report and JSON against a fresh computation.
+
+```sh
+export npm_config_cache=/tmp/npm-cache
+npm ci
+npm run calibrate
+npm run benchmark
+npm run check
+npm run offline
+node verify-offline.mjs
+npx vite preview --host 127.0.0.1 --port 4173 --strictPort
+```
+
+In another terminal, run `BASE_URL=http://127.0.0.1:4173/ npm run browser`. The two Playwright scripts use Chromium, with an optional `CHROMIUM_PATH` override.
+
+The final local check passed 27 unit tests, 23,136 original simulation snapshots, 203,886 campaign snapshots, prefix and replay tests, and the production build. Offline verification passed five decisions, comparison, next shift and shuffle. The production preview passed at 320×680, 390×844 and 1366×768. See [EVAL.md](EVAL.md) for the independent campaign audit, [BENCHMARK.md](BENCHMARK.md) for 54,144 plan evaluations, and [RESEARCH.md](RESEARCH.md) for calibration and censoring limits.
+
+The V3 browser checks also passed priority and urgent alerts, a simulated native share, QR decoding, practice mode, undo, the strategy lab and the reference preset.

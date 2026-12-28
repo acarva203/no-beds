@@ -31,3 +31,14 @@ The V2 test scripts replace V1's single-choice flow. They exercise all five roun
 - Fresh browser contexts opened the challenge URLs with the original browser's clipboard disabled. Identical choices produced the same results table and a tie. Switching to the friend's metrics, advancing and starting over succeeded. The desktop session also exercised leave confirmation, a five-doctor sandbox, shuffle, daily mode and malformed `?shift=999&seed=bad&vs=%%&settings=invalid` fallback.
 - Other checks covered patient hit testing, roster, help, audio toggle, keyboard timeline controls, comparison playback, double-clicking Start and rotating the 390px viewport. The compact phone layout requires scrolling down for all four options and Start. The browser tests skip ahead using the checkpoint control after inspecting the first round. They do not measure real-world game balance or verify medical fidelity.
 - Ran `node verify-offline.mjs` against dist/No-Beds.html with Chromium offline. Five decisions, comparison playback, next shift and shuffle passed with no failed requests or page errors.
+
+## V3 production checks
+
+Run `npm run check`, `npm run benchmark`, `npm run offline` and `node verify-offline.mjs`. Serve the generated build with `npx vite preview --host 127.0.0.1 --port 4173 --strictPort`. In another terminal run `BASE_URL=http://127.0.0.1:4173/ npm run browser`. The second browser script exercises these cases at 390 × 844.
+
+- Boarding Crisis, seed 21. Save, add a doctor, then save three times. The +112 report must call out Mina Adams. Decode the exported PNG and match its URL to the invitation. Swap the first move, verify the best stays intact, undo, and check the original score.
+- Play the shared link and save every round. The warning names the friend comparator. Check Jules, then open Mina from the original report. Her timeline must use the friend’s wait. Returning restores the original table. Send a comeback and check that the QR still identifies Mina. Retry the last round and check practice status.
+- Flu Season, seed 11. Choose doctor, transfers, doctor, doctor, save. The warning must name Ash Moore. Visit all three Lab tabs, persist fixed staffing events and play the survey preset.
+- Friday Night, seed 2. Buy one doctor then save. Legacy and current games store 16 and 320 separately.
+
+The native share test substitutes a capture function for the operating system share sheet. The QR test decodes PNG pixels in software. Physical devices, camera scanning and recipient apps still need field testing.

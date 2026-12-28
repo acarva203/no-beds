@@ -44,17 +44,35 @@ export function parse(search) {
     ) {
       config = Object.fromEntries(Object.keys(ranges).map((k, i) => [k, v[i]]))
       mode = 'sandbox'
+      if (q.get('fixed') === '1') config.fixed = true
     }
   }
   let rival = null
-  const code = q.get('vs') || ''
+  let code = q.get('vs') || ''
+  const replay = q.get('play')
+  if (replay != null) {
+    const v = parseInt(replay, 36)
+    code = /^[0-9a-z]{2}$/.test(replay) && v < 1024 ? v.toString(4).padStart(5, '0') : ''
+  }
   if (/^[0-3]{5}$/.test(code)) {
     const plan = [...code].map((n) => keys[n])
-    if (balance(plan, seed) >= 0) rival = plan
+    if (balance(plan, seed) >= 0) {
+      rival = plan
+      if (replay == null) config.legacy = true
+    }
   }
-  return { seed, shift, mode, config, rival }
+  const focus = Number(q.get('patient'))
+  return {
+    seed,
+    shift,
+    mode,
+    config,
+    rival,
+    ...(rival && Number.isSafeInteger(focus) && focus > 0 ? { focus } : {}),
+    practice: Boolean(rival && q.get('practice') === '1'),
+  }
 }
-export function query({ seed, shift, mode, config }, plan) {
+export function query({ seed, shift, mode, config, practice, focus }, plan) {
   let result = mode === 'daily' ? '?daily=' + seed : '?shift=' + shift + '&seed=' + seed
   if (mode === 'sandbox')
     result +=
@@ -62,7 +80,13 @@ export function query({ seed, shift, mode, config }, plan) {
       Object.keys(ranges)
         .map((k) => config[k])
         .join(',')
-  if (plan) result += '&vs=' + plan.map((k) => keys.indexOf(k)).join('')
+  if (mode === 'sandbox' && config.fixed) result += '&fixed=1'
+  if (plan) {
+    const code = plan.map((k) => keys.indexOf(k)).join('')
+    result += config.legacy ? '&vs=' + code : '&play=' + parseInt(code, 4).toString(36).padStart(2, '0')
+  }
+  if (plan && focus) result += '&patient=' + focus
+  if (plan && practice) result += '&practice=1'
   return result
 }
 // Penalty for one patient, limited to their wait inside the four-hour window.
@@ -101,4 +125,8 @@ export function waitText(p) {
   if (p.seen == null)
     return p.status === 'Left' ? 'Left after ' + p.wait + 'm' : 'Still waiting · ' + p.wait + 'm'
   return p.wait ? 'Seen in ' + p.wait + 'm' : 'Seen immediately'
+}
+
+export function darePatient(f, b) {
+  return stories(f, b).find(([p, q]) => q.seen != null && (p.seen == null || p.wait > q.wait))?.[0]
 }
