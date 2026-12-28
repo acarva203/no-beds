@@ -1,11 +1,12 @@
-import { campaign } from './sim.js'
-import { choices, cost, keys, total, waitText } from './game.js'
+import { practice } from './practice.js'
+import { choices, cost, keys, waitText } from './game.js'
 import { hospital, portrait } from './art.js'
 import './tutorial.css'
 
 // Practice uses its own clock and plans, even when opened inside a friend challenge.
-export function tutorial(show, art) {
-  const original = campaign(1, [], 21)
+export function tutorial(show, art, { label, note }) {
+  const { original, first, mina, timing, flow } = practice()
+  const name = mina.name.split(' ')[0]
   const open = original[0]
   const get = (s) => document.querySelector('.lesson ' + s)
   const on = (s, fn) => {
@@ -19,7 +20,7 @@ export function tutorial(show, art) {
  <div class="lesson-step">Practice · ${step} of 6 <span>Boarding Crisis</span></div>
  <div class="lesson-track" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'filled' : ''}"></i>`).join('')}</div>
  ${body}
- <div class="lesson-nav">${back ? '<button id="lesson-back">← Back</button>' : '<small>Progress in your game is safe.</small>'}<button id="continue">${step === 6 ? 'Return to shift' : 'Skip tutorial'}</button></div></div>`,
+ <div class="lesson-nav">${back ? '<button id="lesson-back">← Back</button>' : '<small>Progress in your game is safe.</small>'}<button id="continue">Skip tutorial</button></div></div>`,
     )
     if (back) on('#lesson-back', back)
     const heading = document.querySelector('#dialog-title')
@@ -92,7 +93,7 @@ export function tutorial(show, art) {
     start.onclick = () => watch(selected)
   }
   function watch(k) {
-    const run = campaign(1, [k], 21)
+    const run = first(k)
     lesson(
       3,
       'Watch the line',
@@ -142,109 +143,153 @@ export function tutorial(show, art) {
     }
     on('#lesson-next', () => {
       stop()
-      compare(k, run)
+      compare(k)
     })
     paint()
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) stop()
     else play()
   }
-  function compare(k, run) {
-    const f = run[48],
-      b = original[48]
+  function compare(k) {
+    const f = first(k)[48],
+      b = original[48],
+      beds = first('beds')[48]
+    const correct = Math.sign(f.treated - b.treated) + 1
+    const unchanged = flow('hold'),
+      boosted = flow('beds')
     const reason = {
-      doctor: 'The extra doctor needed a free bed to start another visit.',
-      nurses: 'The nurses could care for more people, but there was nowhere to put them.',
-      hold: 'You kept all seven credits. Some beds still opened as people moved upstairs.',
-      beds: 'Moving two people upstairs immediately opened ER beds. Faster transfers kept beds opening.',
+      doctor: 'An extra doctor still needed an open bed.',
+      nurses: 'More nursing coverage couldn’t open a bed.',
+      hold: 'You saved all seven credits.',
+      beds: 'Moving people upstairs made room for more visits.',
     }
     lesson(
       4,
       'Did your move help?',
       `
- <p>7:48 PM · ${choices[k][0]}. Compare with the <b>original ER</b> where the same people arrived and nobody spent credits.</p>
- <table><thead><tr><th>After 48 min</th><th>Original</th><th>You</th></tr></thead><tbody>${[
-   ['Seen', 'treated'],
-   ['Waiting', 'waiting'],
-   ['Boarding', 'boarding'],
- ]
-   .map(([label, key]) => `<tr><td>${label}</td><td>${b[key]}</td><td>${f[key]}</td></tr>`)
-   .join('')}</tbody></table>
- <p><b>Which ER saw more people?</b></p>
- <div class="lesson-answers">${['Original', 'Same number', 'Mine'].map((label, i) => `<button data-answer="${i}">${label}</button>`).join('')}</div>
- <div class="lesson-hint" role="status">Look at the Seen row.</div><div class="lesson-action"></div>`,
+    <p>7:48 PM · <b>${choices[k][0]}</b>. The original ER had the same arrivals and spent no credits.</p>
+    <table><thead><tr><th>After 48 min</th><th>Original</th><th>You</th></tr></thead><tbody>${[
+      ['Seen', 'treated'],
+      ['Waiting', 'waiting'],
+      ['Boarding', 'boarding'],
+    ]
+      .map(([label, key]) => `<tr><td>${label}</td><td>${b[key]}</td><td>${f[key]}</td></tr>`)
+      .join('')}</tbody></table>
+    <p><b>Which ER saw more people?</b></p>
+    <div class="lesson-answers">${['Original', 'Same number', 'Mine'].map((label, i) => `<button data-answer="${i}" aria-pressed="false">${label}</button>`).join('')}</div>
+    <div class="lesson-hint" role="status">Look at the Seen row.</div><div class="lesson-action"></div>`,
       () => choose(k),
     )
-    const correct = Math.sign(f.treated - b.treated) + 1
     for (let i = 0; i < 3; i++)
       on('[data-answer="' + i + '"]', () => {
         const ok = i === correct
+        for (const el of get('.lesson-answers').children)
+          el.setAttribute('aria-pressed', Number(el.dataset.answer) === i)
         get('.lesson-hint').innerHTML = ok
-          ? `<b>${k === 'beds' ? 'Yes, 3 more patients.' : 'Right, both saw 4.'}</b> ${reason[k]}`
+          ? `<b>${correct === 1 ? 'Right, both saw ' + b.treated + '.' : 'Yes, ' + (f.treated - b.treated) + ' more patients.'}</b> ${reason[k]}`
           : `Your ER saw ${f.treated}. The original saw ${b.treated}. Try again.`
         get('.lesson-action').innerHTML = ok
-          ? next(k === 'beds' ? 'Skip to the 11 PM report' : 'Try freeing inpatient beds')
+          ? `<div class="lesson-flow"><b>What opened a bed?</b>
+      <div>Original · ${unchanged.discharged} discharges, ${unchanged.transferred} transfers</div>
+      <div>Free beds · ${boosted.discharged} discharges, ${boosted.transferred} transfers</div></div>
+      <p>${k === 'beds' ? 'The original ER still had all ' + unchanged.boarding + ' people waiting for transfers.' : 'All ' + unchanged.boarding + ' people waiting for transfers stayed in your ER. Freeing beds instead would have let the team see ' + beds.treated + ' people.'}</p>
+      ${next(k === 'beds' ? 'See the 11 PM report' : 'Follow the free beds plan')}`
           : ''
-        if (ok) on('#lesson-next', () => (k === 'beds' ? report(run) : choose('beds')))
+        if (ok) on('#lesson-next', () => report(k))
       })
   }
-  function report(run) {
-    const f = run[240],
-      base = original[240]
-    const p = f.patients.find(
-      (p) => p.name === 'Mina Adams' && p.seen === null && base.patients[p.id - 1].seen !== null,
-    )
+  function report(k) {
+    const one = timing(1)
     lesson(
       5,
       'Who’s still waiting?',
       `
- <p>For this example, we saved credits in rounds 2–5 after freeing beds in round 1.</p>
- <div class="lesson-score"><strong>+${total(base) - total(f)} pts</strong><span>${f.treated} seen vs ${base.treated} in the original ER</span></div>
- <p>Positive points mean less waiting overall after penalties. Each minute costs 4 points for high priority, 2 for urgent and 1 for stable. Leaving unseen costs extra.</p>
- <button class="lesson-person" id="l-mina"><img src="${portrait(p.id)}" alt=""><span><b>${p.name} · High priority</b><small>Tap to compare her wait →</small></span></button>
- <div class="lesson-action" aria-live="polite"></div>`,
-      () => compare('beds', run),
+    <p>${k === 'beds' ? 'We kept your first move.' : 'Now follow the other plan.'} Free beds in round 1, then save credits in rounds 2–5.</p>
+    <div class="lesson-score"><strong>+${one.score} pts</strong><span>${one.seen} seen vs ${original[240].treated} in the original ER</span></div>
+    <p>A positive score means lower weighted waiting penalties overall. Each minute costs 4 points for high priority, 2 for urgent and 1 for stable.</p>
+    <p>Anyone unseen at closing adds 30 extra minutes at their priority rate. People who leave unseen still count as waiting until closing and add another 90 penalty points.</p>
+    <button class="lesson-person" id="l-mina"><img src="${portrait(mina.id)}" alt=""><span><b>${mina.name} · High priority</b><small>Tap to compare the wait →</small></span></button>
+    <div class="lesson-action" aria-live="polite"></div>`,
+      () => compare(k),
     )
     on('#l-mina', () => {
       get('#l-mina small').innerHTML =
-        `You · ${waitText(p)}<br>Original · ${waitText(base.patients[p.id - 1])}`
+        `Free beds · ${waitText(one.patient)}<br>Original · ${waitText(mina)}`
       get('.lesson-action').innerHTML =
-        '<p>Your score went up, but Mina never saw a doctor before closing. Could changing the timing help her?</p>' +
+        `<p>The score went up, but ${name} never saw a doctor before closing. Could changing the timing help?</p>` +
         next('Try different timing')
-      on('#lesson-next', () => timing(run, p.id))
+      on('#lesson-next', () => experiment(k))
     })
   }
-  function timing(run, id) {
+  function experiment(k) {
+    const one = timing(1)
     lesson(
       6,
-      'Can you help Mina?',
+      `Can you help ${name}?`,
       `
- <p>Free beds <b>once</b> and save in every other round. Try a different round to get Mina seen in under 18 minutes.</p>
- <div class="lesson-answers rounds">${[1, 2, 3, 4, 5].map((i) => `<button data-round="${i}" aria-label="Round ${i}" aria-pressed="false">${i}</button>`).join('')}</div>
- <div class="lesson-person"><img src="${portrait(id)}" alt=""><span><b>Mina Adams</b><small></small></span></div>
- <div class="lesson-hint" role="status"></div>
- <div class="lesson-action"></div>`,
-      () => report(run),
+    <p>Free beds <b>once</b> and save in every other round. Try to get ${name} seen in under ${mina.wait} minutes.</p>
+    <div class="lesson-answers rounds">${[1, 2, 3, 4, 5].map((i) => `<button data-round="${i}" aria-label="Round ${i}" aria-pressed="false">${i}</button>`).join('')}</div>
+    <div class="lesson-person"><img src="${portrait(mina.id)}" alt=""><span><b>${mina.name}</b><small></small></span></div>
+    <div class="lesson-action"></div>
+    <div class="lesson-hint" role="status"></div>
+    <div class="lesson-finish"></div>`,
+      () => report(k),
     )
     function change(i) {
-      const plan = Array(5).fill('hold')
-      plan[i - 1] = 'beds'
-      const f = campaign(1, plan, 21)[240],
-        p = f.patients[id - 1],
-        success = p.seen !== null && p.wait < 18
-      for (const b of document.querySelectorAll('[data-round]'))
+      const alt = timing(i)
+      for (const b of get('.rounds').children)
         b.setAttribute('aria-pressed', Number(b.dataset.round) === i)
-      get('.lesson-person small').textContent =
-        waitText(p) + ' · +' + (total(original[240]) - total(f)) + ' pts'
-      get('.lesson-hint').innerHTML = success
-        ? `<b>You did it.</b> Mina waited ${18 - p.wait} fewer minutes than in the original ER. Your score is lower than round 1’s +2406. Timing changes who benefits.`
-        : i === 1
-          ? 'Round 1 left Mina waiting. Tap another round.'
-          : 'Mina was still waiting at closing. Try round 2 or 5.'
-      get('.lesson-action').innerHTML = success
-        ? '<p><b>Ready for your shift?</b> Check what’s full, pick support, then press Start shift. Tap patients to see who your choices helped.</p><button id="l-done" class="primary">Back to my game</button>'
-        : ''
-      get('#continue').style.display = success ? 'none' : ''
-      if (success) on('#l-done', () => document.querySelector('dialog').close())
+      get('.lesson-person small').textContent = waitText(alt.patient) + ' · +' + alt.score + ' pts'
+      get('.lesson-finish').innerHTML = ''
+      get('#continue').style.display = ''
+      get('.lesson-action').innerHTML = ''
+      const hint = get('.lesson-hint')
+      if (!alt.success) {
+        hint.textContent =
+          i === 1
+            ? `Round 1 left ${name} waiting. Tap another round.`
+            : `${name} was still waiting at closing. Try moving the boost earlier or later.`
+        return
+      }
+      const higher = one.score > alt.score ? 1 : i
+      const questions = [
+        ['wait', `Which plan got ${name} seen sooner?`, i],
+        ['points', 'Which plan scored higher?', higher],
+      ]
+      get('.lesson-action').innerHTML =
+        `<div class="lesson-flow">Round 1 · Unseen · +${one.score} pts<br>Round ${i} · Seen in ${alt.patient.wait}m · +${alt.score} pts</div>` +
+        questions
+          .map(
+            ([key, text]) =>
+              `<fieldset class="lesson-question"><legend>${text}</legend><div class="lesson-answers">${[1, i].map((r) => `<button data-${key}="${r}" aria-pressed="false">Round ${r}</button>`).join('')}</div></fieldset>`,
+          )
+          .join('')
+      hint.textContent = 'Check both the wait and the score before you finish.'
+      const answers = {}
+      for (const [key, , right] of questions)
+        for (const r of [1, i])
+          on('[data-' + key + '="' + r + '"]', () => {
+            answers[key] = r
+            for (const n of [1, i])
+              get('[data-' + key + '="' + n + '"]').setAttribute('aria-pressed', n === r)
+            const complete = questions.every(([field, , answer]) => answers[field] === answer)
+            get('.lesson-finish').innerHTML = ''
+            get('#continue').style.display = ''
+            if (!complete) {
+              hint.textContent =
+                r !== right
+                  ? key === 'wait'
+                    ? 'Unseen means there was no assessment by closing. Check the wait again.'
+                    : 'Compare the two point totals. The larger number wins on score.'
+                  : 'Right. Check the other question too.'
+              return
+            }
+            hint.innerHTML = `<b>You got it.</b> Round ${i} helped ${name} get seen ${mina.wait - alt.patient.wait} minutes sooner than in the original ER. Round ${higher} scored higher across the whole ER.`
+            get('.lesson-finish').innerHTML =
+              `${note ? '<small>' + note + '</small>' : ''}<button id="l-done" class="primary">${label} →</button>`
+            get('#continue').style.display = 'none'
+            on('#l-done', () => document.querySelector('dialog').close())
+            get('#l-done').scrollIntoView({ block: 'nearest', behavior: 'instant' })
+          })
     }
     for (let i = 1; i <= 5; i++) on('[data-round="' + i + '"]', () => change(i))
     change(1)

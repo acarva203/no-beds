@@ -25,6 +25,9 @@ try {
   assert.match(await p.innerText('.lesson-person'), /Mina Adams/)
   await p.click('#lesson-next')
   await p.click('[data-round="2"]')
+  await p.click('[data-wait="2"]')
+  await p.click('[data-points="1"]')
+  assert.match(await p.innerText('#l-done'), /Start Friday Night/)
   await p.click('#l-done')
   for (const action of ['doctor', 'hold', 'nurses', 'hold', 'beds']) {
     await p.click('[data-key=' + action + ']')

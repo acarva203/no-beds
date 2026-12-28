@@ -46,3 +46,11 @@ The native share test substitutes a capture function for the operating system sh
 ## Tutorial
 
 Run `npm run browser` against the production preview. The six-step tutorial test tries both blanket colors, all four support choices, pause and rewind, incorrect and correct comparisons, and three different timings for Mina. It checks Escape, the direct link and preservation of a selected action, storage and round progress at all three viewport sizes. The preview can reuse a running server if its index matches dist/index.html. Managed Chromium blocks direct file navigation, so `node verify-offline.mjs` serves the single HTML bundle through Playwright with the network disabled and plays through the tutorial before running the full shift.
+
+### Follow the first decision through the report
+
+Use Boarding Crisis, seed 21. In the tutorial, choose Save credits, Add a doctor or Add two nurses. Both columns should show four assessments. Answer **Same number** and verify that step 4 compares the alternatives inline. The four original openings were discharges. All seven starting boarders remained. The transfer boost adds three transfers, bringing the number seen to seven. Advancing should open step 5 directly.
+
+For the final exercise try rounds 2 and 5. The result must distinguish the faster assessment from the higher overall score. Select one wrong answer and verify that the completion button stays hidden. Correct both, then change the round and check that the answers reset. On a direct tutorial link, Escape, Skip and completion should all focus the first available decision. An in-progress game should retain the original shift, clock and credits.
+
+Run `node --test src/practice.test.js` to check that discharges, transfers and timing outcomes still support these teaching points after engine changes.

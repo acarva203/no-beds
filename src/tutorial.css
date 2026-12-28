@@ -309,3 +309,38 @@
   color: #fff;
   background: #12584f;
 }
+.lesson-flow {
+  margin: 10px 0;
+  border-left: 3px solid #e5a645;
+  padding: 7px 10px;
+  font-size: 14px;
+  line-height: 1.55;
+  background: #fff9ef;
+}
+.lesson-question {
+  border: 0;
+  padding: 0;
+  margin: 10px 0;
+  min-width: 0;
+}
+.lesson-question legend {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 0 5px;
+}
+.lesson-question button {
+  min-height: 40px;
+}
+.lesson-question button[aria-pressed='true'] {
+  background: #156a60;
+  color: white;
+}
+.lesson-finish small {
+  margin: 0 0 9px;
+}
+.lesson-question button {
+  transition: none;
+}
+#l-done {
+  scroll-margin-block: 16px;
+}

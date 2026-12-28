@@ -708,6 +708,13 @@ function change(d) {
     mode: game.mode === 'sandbox' ? 'sandbox' : 'classic',
   })
 }
+function openPractice() {
+  const fresh = !plan.length && !choice && !game.rival && game.mode === 'classic'
+  const shift = names[game.shift]
+  const label = fresh ? 'Start ' + shift : 'Return to ' + shift
+  const note = fresh ? 'Your shift starts with 7 credits. Choose support before the clock runs.' : ''
+  tutorial(show, art, { label, note })
+}
 const actions = {
   lab: () => researchLab(game.shift),
   strategy,
@@ -751,8 +758,8 @@ const actions = {
     fn()
   },
   shuffle: () => route({ ...game, seed: Math.floor(Math.random() * 999999) + 1, rival: null }),
-  tutorial: () => tutorial(show, art),
-  learn: () => tutorial(show, art),
+  tutorial: openPractice,
+  learn: openPractice,
   help: () =>
     show(
       'How to play',
@@ -859,5 +866,8 @@ function loop(now) {
 }
 const openTutorial = new URLSearchParams(location.search).has('tutorial')
 init()
-if (openTutorial) actions.tutorial()
+if (openTutorial) {
+  dialog.addEventListener('close', () => $('.card:not(:disabled)')?.focus(), { once: true })
+  actions.tutorial()
+}
 requestAnimationFrame(loop)

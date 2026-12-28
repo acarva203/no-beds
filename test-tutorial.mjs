@@ -8,7 +8,7 @@ await mkdir('test-results', { recursive: true })
 try {
   for (const [width, height] of [
     [390, 844],
-    [320, 680],
+    [320, 568],
     [1366, 768],
   ]) {
     const p = await browser.newPage({
@@ -58,8 +58,13 @@ try {
       assert.match(await p.innerText('.lesson-hint'), /Try again/)
       await click(k === 'beds' ? '[data-answer="2"]' : '[data-answer="1"]')
       if (k !== 'beds') {
+        assert.match(await p.innerText('.lesson-flow'), /4 discharges, 0 transfers/)
+        assert.match(await p.innerText('.lesson-flow'), /4 discharges, 3 transfers/)
+        assert.match(await p.innerText('.lesson-step'), /4 of 6/)
         await next()
-        assert.equal(await p.getAttribute('[data-lesson=beds]', 'aria-pressed'), 'true')
+        assert.match(await p.innerText('.lesson-step'), /5 of 6/)
+        await click('#lesson-back')
+        await click('#lesson-back')
       }
     }
     assert.match(await p.innerText('.lesson'), /3 more patients/)
@@ -74,7 +79,18 @@ try {
     assert.match(await p.innerText('.lesson-hint'), /still waiting/)
     await click('[data-round="5"]')
     assert.match(await p.innerText('.lesson-person'), /13m/)
+    assert.equal(await p.locator('#l-done').count(), 0)
+    await click('[data-wait="1"]')
+    await click('[data-points="5"]')
+    assert.equal(await p.locator('#l-done').count(), 0)
+    await click('[data-wait="5"]')
+    await click('[data-points="1"]')
+    assert.ok(await p.isVisible('#l-done'))
     await click('[data-round="2"]')
+    assert.equal(await p.locator('#l-done').count(), 0)
+    await click('[data-points="1"]')
+    await click('[data-wait="2"]')
+    assert.ok(await p.isVisible('#l-done'))
     assert.match(await p.innerText('.lesson-person'), /10m/)
     await check('timing')
     await click('#lesson-back')
@@ -98,11 +114,40 @@ try {
     assert.equal(await p.inputValue('#time'), '48')
     assert.match(await p.innerText('.pick'), /Decision 2/)
     assert.deepEqual(errors, [])
+    for (const method of ['skip', 'escape', 'finish']) {
+      await p.goto(url + '&tutorial=1')
+      await p.locator('dialog[open] .lesson').waitFor()
+      if (method === 'escape') await p.keyboard.press('Escape')
+      else if (method === 'skip') await click('#continue')
+      else {
+        await gold()
+        await next()
+        await click('[data-lesson=doctor]')
+        await next()
+        await next()
+        await click('[data-answer="1"]')
+        await next()
+        await click('#l-mina')
+        await next()
+        await click('[data-round="2"]')
+        await click('[data-wait="2"]')
+        await click('[data-points="1"]')
+        assert.match(await p.innerText('#l-done'), /Start Flu Season/)
+        assert.ok(
+          await p.locator('#l-done').evaluate((el) => {
+            const r = el.getBoundingClientRect(),
+              d = el.closest('dialog').getBoundingClientRect()
+            return r.bottom <= Math.min(innerHeight, d.bottom) && r.top >= Math.max(0, d.top)
+          }),
+          'Finish must be reachable without another scroll',
+        )
+        await click('#l-done')
+      }
+      await p.waitForFunction(() => document.activeElement.matches('.card'))
+      assert.equal(p.url(), url)
+    }
+    assert.deepEqual(errors, [])
     console.log('PASS tutorial', width)
-    await p.goto(url + '&tutorial=1')
-    await p.locator('dialog[open] .lesson').waitFor()
-    await click('#close')
-    assert.equal(p.url(), url)
     await p.close()
   }
 } finally {

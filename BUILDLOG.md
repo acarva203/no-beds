@@ -131,3 +131,9 @@ In another terminal, run `BASE_URL=http://127.0.0.1:4173/ npm run browser`. The 
 The final local check passed 27 unit tests, 23,136 original simulation snapshots, 203,886 campaign snapshots, prefix and replay tests, and the production build. Offline verification passed five decisions, comparison, next shift and shuffle. The production preview passed at 320×680, 390×844 and 1366×768. See [EVAL.md](EVAL.md) for the independent campaign audit, [BENCHMARK.md](BENCHMARK.md) for 54,144 plan evaluations, and [RESEARCH.md](RESEARCH.md) for calibration and censoring limits.
 
 The V3 browser checks also passed priority and urgent alerts, a simulated native share, QR decoding, practice mode, undo, the strategy lab and the reference preset.
+
+## Tutorial review
+
+Three simulated reviewers played the six-step lesson against a local production build. The student found that answering the comparison correctly could send the player from step 4 back to step 2. The physician traced all four bed openings in the original ER to discharges. The engineering reviewer found that direct links returned keyboard focus to the page body.
+
+Kept the transfer comparison on step 4, counted transfers and discharges from the patient records, and added separate questions for assessment time and total score. The completion button names the destination and scrolls into view on short screens. The direct link returns focus to the first decision. Two new unit tests check the assumptions behind the example. Reproduce with the tutorial checks in TESTING.md. The reviews used Chromium viewport emulation. Real student comprehension and retention still need a user study.
